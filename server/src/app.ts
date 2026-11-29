@@ -59,6 +59,7 @@ app.get('/api/health', async (_req: Request, res: Response) => {
       let pathname = ''
       let passLen = 0
       let badPercent = false
+      let querySummary: string[] = []
       try {
         const u = new URL(val)
         protocol = u.protocol
@@ -68,10 +69,14 @@ app.get('/api/health', async (_req: Request, res: Response) => {
         pathname = u.pathname
         passLen = u.password.length
         badPercent = /%(?![0-9A-Fa-f]{2})/.test(u.password)
+        const safeKeys = new Set(['pgbouncer', 'sslmode', 'connect_timeout', 'schema', 'connection_limit', 'pool_timeout'])
+        querySummary = [...u.searchParams.entries()].map(([k, v]) =>
+          safeKeys.has(k) && !v.includes('://') ? `${k}=${v}` : `${k}:len(${v.length})`,
+        )
       } catch (e) {
         parseErr = e instanceof Error ? e.message : 'Invalid URL'
       }
-      return { hasVal: Boolean(val), parseErr, protocol, username, host, port, pathname, passLen, badPercent }
+      return { hasVal: Boolean(val), parseErr, protocol, username, host, port, pathname, querySummary, passLen, badPercent }
     }
 
     res.status(500).json({
