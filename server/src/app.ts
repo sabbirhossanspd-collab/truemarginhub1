@@ -15,6 +15,8 @@ dotenv.config()
 export const app = express()
 
 const allowedOrigins = [
+  'https://truemarginhub.store',
+  'https://www.truemarginhub.store',
   ...(process.env.FRONTEND_URL || 'http://localhost:8443')
     .split(',')
     .map((s) => s.trim())
