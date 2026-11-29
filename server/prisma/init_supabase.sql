@@ -100,6 +100,34 @@ CREATE INDEX "Order_userId_status_idx" ON "Order"("userId", "status");
 CREATE INDEX "Order_userId_consignmentId_idx" ON "Order"("userId", "consignmentId");
 
 -- CreateIndex
+CREATE INDEX "Order_userId_trackingCode_idx" ON "Order"("userId", "trackingCode");
+
+-- CreateTable
+CREATE TABLE "CourierIntegration" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "provider" TEXT NOT NULL,
+    "credentials" JSONB NOT NULL,
+    "webhookToken" TEXT NOT NULL,
+    "isConnected" BOOLEAN NOT NULL DEFAULT false,
+    "updatedAt" TIMESTAMP(3) NOT NULL,
+
+    CONSTRAINT "CourierIntegration_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CourierIntegration_webhookToken_key" ON "CourierIntegration"("webhookToken");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "CourierIntegration_userId_provider_key" ON "CourierIntegration"("userId", "provider");
+
+-- CreateIndex
+CREATE INDEX "CourierIntegration_userId_idx" ON "CourierIntegration"("userId");
+
+-- AddForeignKey
+ALTER TABLE "CourierIntegration" ADD CONSTRAINT "CourierIntegration_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- CreateIndex
 CREATE UNIQUE INDEX "Order_userId_orderNumber_key" ON "Order"("userId", "orderNumber");
 
 -- CreateIndex

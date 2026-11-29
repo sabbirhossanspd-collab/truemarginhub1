@@ -121,6 +121,7 @@ export function normalizeCourierName(raw?: string, row?: Record<string, unknown>
   if (v.includes('steadfast') || v === 'sf') return 'Steadfast'
   if (v.includes('pathao')) return 'Pathao'
   if (v.includes('redx')) return 'RedX'
+  if (v.includes('paperfly') || v === 'pf') return 'Paperfly'
   if (v) return raw!.trim()
 
   if (row) {

@@ -1,11 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Check,
   CheckCircle2,
-  Copy,
+  ChevronDown,
   Download,
   FileSpreadsheet,
-  KeyRound,
   Link2,
   Plus,
   RefreshCw,
@@ -15,7 +13,8 @@ import {
   Upload,
 } from 'lucide-react'
 import { Badge, Button, Card, CardHeader, EmptyState, MetricCard, Skeleton, TextField, cx } from '../components/ui'
-import { Modal } from '../components/overlay'
+import { MenuDivider, MenuItem, MenuLabel, Modal, Popover } from '../components/overlay'
+import { CourierIntegrationsModal } from '../components/CourierIntegrationsModal'
 import { PageHeader } from '../components/Shell'
 import { useApp } from '../store'
 import { fmtBDT } from '../data'
@@ -24,6 +23,8 @@ import {
   ordersApi,
   productsApi,
   type BackendOrderStatus,
+  type CourierProviderKey,
+  type CourierProviderStatus,
   type OrderRecord,
   type ProductRecord,
   type SteadfastStatusResponse,
@@ -99,6 +100,8 @@ export function Orders() {
   const [manualSku, setManualSku] = useState('')
   const [quantity, setQuantity] = useState('1')
   const [courierName, setCourierName] = useState('Steadfast')
+  const [consignmentIdInput, setConsignmentIdInput] = useState('')
+  const [trackingCodeInput, setTrackingCodeInput] = useState('')
   const [status, setStatus] = useState<BackendOrderStatus>('DELIVERED')
   const [codAmount, setCodAmount] = useState('')
   const [courierFee, setCourierFee] = useState('70')
@@ -113,28 +116,25 @@ export function Orders() {
   const [importing, setImporting] = useState(false)
   const [importResult, setImportResult] = useState<{ imported: number; updated: number; skipped: number } | null>(null)
 
-  // Steadfast Connect & Sync
-  const [steadfastOpen, setSteadfastOpen] = useState(false)
+  // Courier Integrations & Sync
+  const [integrationsOpen, setIntegrationsOpen] = useState(false)
   const [steadfastStatus, setSteadfastStatus] = useState<SteadfastStatusResponse | null>(null)
-  const [sfApiKey, setSfApiKey] = useState('')
-  const [sfSecretKey, setSfSecretKey] = useState('')
-  const [sfSaving, setSfSaving] = useState(false)
-  const [sfBalance, setSfBalance] = useState<number | null>(null)
-  const [sfError, setSfError] = useState<string | null>(null)
-  const [sfCopied, setSfCopied] = useState(false)
-  const [syncingSteadfast, setSyncingSteadfast] = useState(false)
+  const [courierStatuses, setCourierStatuses] = useState<Record<CourierProviderKey, CourierProviderStatus> | null>(null)
+  const [syncingCourier, setSyncingCourier] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [ordRes, prodRes, sfRes] = await Promise.all([
+      const [ordRes, prodRes, sfRes, couriersRes] = await Promise.all([
         ordersApi.list(),
         productsApi.list(),
         integrationsApi.steadfast.getStatus().catch(() => null),
+        integrationsApi.couriers.getStatus().catch(() => null),
       ])
       setOrders(ordRes.orders)
       setProducts(prodRes.products)
       if (sfRes) setSteadfastStatus(sfRes)
+      if (couriersRes) setCourierStatuses(couriersRes.couriers)
     } catch (err) {
       toast({
         title: 'Failed to load orders',
@@ -156,7 +156,7 @@ export function Orders() {
       if (statusFilter !== 'ALL' && o.status !== statusFilter) return false
       if (
         term &&
-        !`${o.orderNumber} ${o.consignmentId ?? ''} ${o.customerName} ${o.sku} ${o.productName} ${o.courier}`
+        !`${o.orderNumber} ${o.consignmentId ?? ''} ${o.trackingCode ?? ''} ${o.customerName} ${o.sku} ${o.productName} ${o.courier}`
           .toLowerCase()
           .includes(term)
       ) {
@@ -200,6 +200,8 @@ export function Orders() {
         returnFee: Number(returnFee || 0),
         status,
         courierName,
+        consignmentId: consignmentIdInput.trim() || undefined,
+        trackingCode: trackingCodeInput.trim() || undefined,
         orderDate,
       })
       setOrders((prev) => [res.order, ...prev])
@@ -207,6 +209,8 @@ export function Orders() {
       setOrderId('')
       setCustomerName('')
       setCustomerPhone('')
+      setConsignmentIdInput('')
+      setTrackingCodeInput('')
       toast({ title: 'Order created', body: `#${res.order.orderNumber} saved.` })
     } catch (err) {
       setOrderError(err instanceof Error ? err.message : 'Failed to create order')
@@ -262,80 +266,85 @@ export function Orders() {
     }
   }
 
-  const handleConnectSteadfast = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setSfError(null)
-    if (!sfApiKey.trim() || !sfSecretKey.trim()) {
-      setSfError('Both API Key and Secret Key are required.')
-      return
-    }
-    setSfSaving(true)
-    try {
-      const res = await integrationsApi.steadfast.connect({
-        apiKey: sfApiKey.trim(),
-        secretKey: sfSecretKey.trim(),
-      })
-      setSfBalance(res.currentBalance)
-      setSteadfastStatus({
-        connected: res.connected,
-        maskedApiKey: res.maskedApiKey,
-        hasSecretKey: true,
-        webhookUrl: res.webhookUrl,
-      })
-      setSfSecretKey('')
-      toast({
-        title: 'Steadfast Connected',
-        body: `Verified live! Current balance: ${fmtBDT(res.currentBalance)}`,
-      })
-    } catch (err) {
-      setSfError(err instanceof Error ? err.message : 'Failed to verify Steadfast credentials')
-    } finally {
-      setSfSaving(false)
-    }
-  }
+  const connectedCouriersCount =
+    (steadfastStatus?.connected ? 1 : 0) +
+    (['PATHAO', 'REDX', 'PAPERFLY'] as const).filter((p) => courierStatuses?.[p]?.isConnected).length
 
-  const handleSyncSteadfast = async () => {
-    if (!steadfastStatus?.connected) {
-      setSfError(null)
-      setSteadfastOpen(true)
+  const handleSyncTarget = async (target: 'ALL' | 'STEADFAST' | CourierProviderKey) => {
+    const labels: Record<'STEADFAST' | CourierProviderKey, string> = {
+      STEADFAST: 'Steadfast',
+      PATHAO: 'Pathao',
+      REDX: 'RedX',
+      PAPERFLY: 'Paperfly',
+    }
+
+    const targets: ('STEADFAST' | CourierProviderKey)[] =
+      target === 'ALL'
+        ? [
+            ...(steadfastStatus?.connected ? (['STEADFAST'] as const) : []),
+            ...(['PATHAO', 'REDX', 'PAPERFLY'] as const).filter((p) => courierStatuses?.[p]?.isConnected),
+          ]
+        : [target]
+
+    if (targets.length === 0) {
+      setIntegrationsOpen(true)
       toast({
-        title: 'Steadfast API not connected',
-        body: 'Enter your Packzy API Key & Secret Key to sync pending orders.',
+        title: 'No courier API connected',
+        body: 'Connect Steadfast, Pathao, RedX, or Paperfly first to sync pending orders.',
         tone: 'warning',
       })
       return
     }
-    setSyncingSteadfast(true)
+
+    if (target !== 'ALL') {
+      const isConnected =
+        target === 'STEADFAST' ? Boolean(steadfastStatus?.connected) : Boolean(courierStatuses?.[target]?.isConnected)
+      if (!isConnected) {
+        setIntegrationsOpen(true)
+        toast({
+          title: `${labels[target]} not connected`,
+          body: `Add your ${labels[target]} API credentials first.`,
+          tone: 'warning',
+        })
+        return
+      }
+    }
+
+    setSyncingCourier(target)
     try {
-      const res = await integrationsApi.steadfast.sync()
+      const results = await Promise.all(
+        targets.map(async (t) => {
+          const res =
+            t === 'STEADFAST'
+              ? await integrationsApi.steadfast.sync()
+              : await integrationsApi.couriers.sync(t)
+          return { provider: t, ...res }
+        }),
+      )
+
       await load()
+
+      const checked = results.reduce((sum, r) => sum + r.checked, 0)
+      const updated = results.reduce((sum, r) => sum + r.updated, 0)
+      const delivered = results.reduce((sum, r) => sum + r.deliveredUpdated, 0)
+      const returned = results.reduce((sum, r) => sum + r.returnedUpdated, 0)
+      const scopeLabel = target === 'ALL' ? `${targets.length} Courier(s)` : labels[target]
+
       toast({
-        title: 'Steadfast Sync Complete',
+        title: `${scopeLabel} Sync Complete`,
         body:
-          res.updated > 0
-            ? `Checked ${res.checked} pending orders: ${res.deliveredUpdated} Delivered, ${res.returnedUpdated} Returned.`
-            : `Checked ${res.checked} pending orders — all up to date.`,
+          updated > 0
+            ? `Checked ${checked} pending orders: ${delivered} Delivered, ${returned} Returned.`
+            : `Checked ${checked} pending orders — all up to date.`,
       })
     } catch (err) {
       toast({
-        title: 'Steadfast sync failed',
-        body: err instanceof Error ? err.message : 'Unable to reach Steadfast API',
+        title: 'Courier sync failed',
+        body: err instanceof Error ? err.message : 'Unable to reach courier API',
         tone: 'warning',
       })
     } finally {
-      setSyncingSteadfast(false)
-    }
-  }
-
-  const handleCopyWebhook = async () => {
-    if (!steadfastStatus?.webhookUrl) return
-    try {
-      await navigator.clipboard.writeText(steadfastStatus.webhookUrl)
-      setSfCopied(true)
-      toast({ title: 'Webhook URL copied', body: 'Paste it into your Steadfast portal webhook settings.' })
-      setTimeout(() => setSfCopied(false), 2000)
-    } catch {
-      toast({ title: 'Copy failed', body: 'Select and copy the URL manually.', tone: 'warning' })
+      setSyncingCourier(null)
     }
   }
 
@@ -343,26 +352,73 @@ export function Orders() {
     <div className="space-y-6">
       <PageHeader
         title="Orders & Courier Reconciliation"
-        description="Import Steadfast, Pathao, or RedX CSV exports or log orders manually to track Delivered vs Returned COD & fees."
+        description="Connect Steadfast, Pathao, RedX & Paperfly APIs, import CSV exports, or log orders manually."
         meta={<Badge color="#7567F8">{orders.length} Orders</Badge>}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setSfError(null)
-                setSteadfastOpen(true)
-              }}
-            >
+            <Button variant="secondary" onClick={() => setIntegrationsOpen(true)}>
               <Link2 className="size-4" />
-              <span>Steadfast Connect</span>
-              {steadfastStatus?.connected && (
-                <span className="ml-1 inline-block size-2 rounded-full bg-success" aria-label="Connected" />
+              <span>Courier Integrations</span>
+              {connectedCouriersCount > 0 && (
+                <Badge color="#10B981" className="ml-0.5">
+                  {connectedCouriersCount}/4
+                </Badge>
               )}
             </Button>
-            <Button variant="secondary" loading={syncingSteadfast} onClick={handleSyncSteadfast}>
-              <RefreshCw className={cx('size-4', syncingSteadfast && 'animate-spin')} /> Sync Steadfast
-            </Button>
+
+            <Popover
+              align="right"
+              width={240}
+              trigger={({ toggle }) => (
+                <Button variant="secondary" loading={syncingCourier !== null} onClick={toggle}>
+                  <RefreshCw className={cx('size-4', syncingCourier !== null && 'animate-spin')} />
+                  <span>Sync Couriers</span>
+                  <ChevronDown className="size-3.5 text-subtle" />
+                </Button>
+              )}
+            >
+              {(close) => (
+                <div>
+                  <MenuLabel>Live Courier Status Sync</MenuLabel>
+                  <MenuItem
+                    icon={<RefreshCw className="size-4 text-primary-hi" />}
+                    onClick={() => {
+                      close()
+                      void handleSyncTarget('ALL')
+                    }}
+                    hint={<span className="text-micro text-muted">{connectedCouriersCount} active</span>}
+                  >
+                    Sync All Connected
+                  </MenuItem>
+                  <MenuDivider />
+                  {(
+                    [
+                      { key: 'STEADFAST', label: 'Steadfast', connected: Boolean(steadfastStatus?.connected) },
+                      { key: 'PATHAO', label: 'Pathao', connected: Boolean(courierStatuses?.PATHAO?.isConnected) },
+                      { key: 'REDX', label: 'RedX', connected: Boolean(courierStatuses?.REDX?.isConnected) },
+                      { key: 'PAPERFLY', label: 'Paperfly', connected: Boolean(courierStatuses?.PAPERFLY?.isConnected) },
+                    ] as const
+                  ).map((item) => (
+                    <MenuItem
+                      key={item.key}
+                      icon={<Truck className="size-4" />}
+                      onClick={() => {
+                        close()
+                        void handleSyncTarget(item.key)
+                      }}
+                      hint={
+                        <span className={cx('text-micro font-medium', item.connected ? 'text-success' : 'text-subtle')}>
+                          {item.connected ? 'Connected' : 'Setup'}
+                        </span>
+                      }
+                    >
+                      {item.label}
+                    </MenuItem>
+                  ))}
+                </div>
+              )}
+            </Popover>
+
             <Button
               variant="secondary"
               onClick={() => {
@@ -497,6 +553,9 @@ export function Orders() {
                         {o.consignmentId && (
                           <div className="font-mono text-micro text-subtle">CID: {o.consignmentId}</div>
                         )}
+                        {o.trackingCode && o.trackingCode !== o.consignmentId && (
+                          <div className="font-mono text-micro text-subtle">Track: {o.trackingCode}</div>
+                        )}
                       </td>
                       <td className="px-3 py-3.5 text-right font-semibold tabular text-fg">{fmtBDT(o.codAmount)}</td>
                       <td className="px-3 py-3.5 text-right tabular text-danger">{fmtBDT(totalFees)}</td>
@@ -625,9 +684,22 @@ export function Orders() {
                 <option value="Steadfast">Steadfast</option>
                 <option value="Pathao">Pathao</option>
                 <option value="RedX">RedX</option>
+                <option value="Paperfly">Paperfly</option>
                 <option value="Manual">Manual</option>
               </select>
             </label>
+            <TextField
+              label="Consignment ID (optional)"
+              placeholder="e.g. 9940121 or PTH-123"
+              value={consignmentIdInput}
+              onChange={(e) => setConsignmentIdInput(e.target.value)}
+            />
+            <TextField
+              label="Tracking Code (optional)"
+              placeholder="e.g. RDX-456 or PF-789"
+              value={trackingCodeInput}
+              onChange={(e) => setTrackingCodeInput(e.target.value)}
+            />
             <TextField
               label="COD Amount (৳)"
               type="number"
@@ -686,6 +758,7 @@ export function Orders() {
                 <option value="Steadfast">Steadfast Courier</option>
                 <option value="Pathao">Pathao Courier</option>
                 <option value="RedX">RedX Logistics</option>
+                <option value="Paperfly">Paperfly</option>
                 <option value="Auto">Auto-detect from CSV columns</option>
               </select>
             </label>
@@ -767,96 +840,19 @@ export function Orders() {
         </form>
       </Modal>
 
-      {/* Steadfast Direct API & Webhook Connect Modal */}
-      <Modal
-        open={steadfastOpen}
-        onClose={() => setSteadfastOpen(false)}
-        title="Steadfast Courier Direct API & Webhook"
-        description="Connect your Packzy / Steadfast merchant credentials to sync pending orders and receive instant delivery webhooks."
-        size="lg"
-      >
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-white/[0.02] p-3.5">
-            <div className="flex items-center gap-2.5">
-              <KeyRound className="size-4 text-primary-hi" />
-              <div>
-                <div className="text-meta font-semibold text-fg flex items-center gap-2">
-                  Connection Status
-                  <Badge color={steadfastStatus?.connected ? '#10B981' : '#94A3B8'}>
-                    {steadfastStatus?.connected ? 'Connected' : 'Not Connected'}
-                  </Badge>
-                </div>
-                {steadfastStatus?.maskedApiKey && (
-                  <div className="text-micro text-muted font-mono mt-0.5">
-                    Saved API Key: {steadfastStatus.maskedApiKey}
-                  </div>
-                )}
-              </div>
-            </div>
-            {sfBalance !== null && (
-              <div className="rounded-control border border-success/30 bg-success/10 px-3 py-1.5 text-right">
-                <div className="text-micro text-success font-medium">Current Balance</div>
-                <div className="text-body font-semibold tabular text-fg">{fmtBDT(sfBalance)}</div>
-              </div>
-            )}
-          </div>
-
-          <form onSubmit={handleConnectSteadfast} className="space-y-3">
-            {sfError && (
-              <div className="rounded-control border border-danger/40 bg-danger/10 px-3 py-2 text-meta text-danger">
-                {sfError}
-              </div>
-            )}
-            <div className="grid gap-3 sm:grid-cols-2">
-              <TextField
-                label="Steadfast Api-Key"
-                required
-                placeholder="Paste your Packzy Api-Key"
-                value={sfApiKey}
-                onChange={(e) => setSfApiKey(e.target.value)}
-              />
-              <TextField
-                label="Steadfast Secret-Key"
-                type="password"
-                required
-                placeholder={steadfastStatus?.hasSecretKey ? 'Enter Secret-Key to update' : 'Paste your Packzy Secret-Key'}
-                value={sfSecretKey}
-                onChange={(e) => setSfSecretKey(e.target.value)}
-              />
-            </div>
-
-            <div className="flex justify-end">
-              <Button type="submit" variant="primary" loading={sfSaving}>
-                <CheckCircle2 className="size-4" /> Verify & Connect
-              </Button>
-            </div>
-          </form>
-
-          <div className="rounded-control border border-line bg-white/[0.02] p-3.5 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-meta font-semibold text-fg">Real-time Webhook URL</div>
-              {steadfastStatus?.webhookUrl && (
-                <Button type="button" size="sm" variant="secondary" onClick={handleCopyWebhook}>
-                  {sfCopied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
-                  {sfCopied ? 'Copied' : 'Copy URL'}
-                </Button>
-              )}
-            </div>
-            <div className="rounded-control border border-line bg-bg px-3 py-2 font-mono text-[12px] text-fg break-all select-all">
-              {steadfastStatus?.webhookUrl || 'Click "Verify & Connect" above to generate your unique Steadfast Webhook URL.'}
-            </div>
-            <p className="text-micro text-muted">
-              Setup: Paste this URL into Steadfast Portal → Settings → Webhook to update Delivered/Returned status and courier fees automatically in real time.
-            </p>
-          </div>
-
-          <div className="flex justify-end pt-2 border-t border-line">
-            <Button type="button" variant="ghost" onClick={() => setSteadfastOpen(false)}>
-              Close
-            </Button>
-          </div>
-        </div>
-      </Modal>
+      <CourierIntegrationsModal
+        open={integrationsOpen}
+        onClose={() => setIntegrationsOpen(false)}
+        steadfastStatus={steadfastStatus}
+        courierStatuses={courierStatuses}
+        onSteadfastConnected={(next) => setSteadfastStatus(next)}
+        onCourierConnected={(provider, next) =>
+          setCourierStatuses((prev) => ({
+            ...(prev ?? ({} as Record<CourierProviderKey, CourierProviderStatus>)),
+            [provider]: next,
+          }))
+        }
+      />
     </div>
   )
 }

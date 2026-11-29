@@ -26,6 +26,7 @@ model User {
   products              Product[]
   orders                Order[]
   expenses              Expense[]
+  courierIntegrations   CourierIntegration[]
 }
 
 model Product {
@@ -60,7 +61,7 @@ model Order {
   sku           String
   productName   String
   quantity      Int      @default(1)
-  courier       String   // "Steadfast" | "Pathao" | "RedX" | "Manual"
+  courier       String   // "Steadfast" | "Pathao" | "RedX" | "Paperfly" | "Manual"
   consignmentId String?
   trackingCode  String?
   status        String   @default("Pending") // "Pending" | "Delivered" | "Returned" | "Cancelled"
@@ -80,6 +81,7 @@ model Order {
   @@index([userId, sku])
   @@index([userId, status])
   @@index([userId, consignmentId])
+  @@index([userId, trackingCode])
 }
 
 model Expense {
@@ -96,4 +98,18 @@ model Expense {
 
   @@index([userId, date])
   @@index([userId, category])
+}
+
+model CourierIntegration {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider     String   // "PATHAO" | "REDX" | "PAPERFLY"
+  credentials  Json
+  webhookToken String   @unique
+  isConnected  Boolean  @default(false)
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, provider])
+  @@index([userId])
 }

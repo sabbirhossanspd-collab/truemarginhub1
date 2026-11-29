@@ -168,7 +168,7 @@ export function Modal({
   icon?: ReactNode
   children?: ReactNode
   footer?: ReactNode
-  size?: 'sm' | 'md' | 'lg'
+  size?: 'sm' | 'md' | 'lg' | 'xl'
 }) {
   useLockAndEsc(open, onClose)
   if (!open) return null
@@ -181,6 +181,7 @@ export function Modal({
           size === 'sm' && 'sm:max-w-[420px]',
           size === 'md' && 'sm:max-w-[520px]',
           size === 'lg' && 'sm:max-w-[680px]',
+          size === 'xl' && 'sm:max-w-[960px]',
         )}
       >
         <span className="hairline-top absolute inset-x-10 top-0 h-px" />

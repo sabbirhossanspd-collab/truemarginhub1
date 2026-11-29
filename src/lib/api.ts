@@ -210,6 +210,7 @@ export const ordersApi = {
     status: BackendOrderStatus
     courierName: string
     consignmentId?: string
+    trackingCode?: string
     orderDate?: string
   }) =>
     apiFetch<{ order: OrderRecord }>('/api/orders', {
@@ -262,6 +263,28 @@ export interface SteadfastSyncResponse {
   returnedUpdated: number
 }
 
+export type CourierProviderKey = 'PATHAO' | 'REDX' | 'PAPERFLY'
+
+export interface CourierProviderStatus {
+  provider: CourierProviderKey
+  isConnected: boolean
+  maskedCredentials: Record<string, string | boolean | null>
+  webhookUrl: string | null
+  updatedAt: string | null
+}
+
+export interface CourierIntegrationsResponse {
+  couriers: Record<CourierProviderKey, CourierProviderStatus>
+}
+
+export interface CourierSyncResponse {
+  provider: CourierProviderKey
+  checked: number
+  updated: number
+  deliveredUpdated: number
+  returnedUpdated: number
+}
+
 export const integrationsApi = {
   steadfast: {
     getStatus: () => apiFetch<SteadfastStatusResponse>('/api/integrations/steadfast'),
@@ -272,6 +295,18 @@ export const integrationsApi = {
       }),
     sync: () =>
       apiFetch<SteadfastSyncResponse>('/api/integrations/steadfast/sync', {
+        method: 'POST',
+      }),
+  },
+  couriers: {
+    getStatus: () => apiFetch<CourierIntegrationsResponse>('/api/integrations/couriers'),
+    connect: (provider: CourierProviderKey, body: Record<string, string | undefined>) =>
+      apiFetch<CourierProviderStatus>(`/api/integrations/couriers/${provider.toLowerCase()}`, {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    sync: (provider: CourierProviderKey) =>
+      apiFetch<CourierSyncResponse>(`/api/integrations/couriers/${provider.toLowerCase()}/sync`, {
         method: 'POST',
       }),
   },
