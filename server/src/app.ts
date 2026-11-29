@@ -50,14 +50,23 @@ app.get('/api/health', async (_req: Request, res: Response) => {
     })
   } catch (err) {
     const dbUrl = process.env.DATABASE_URL || ''
-    const hostHint = dbUrl.includes('@') ? dbUrl.slice(dbUrl.lastIndexOf('@') + 1).split('?')[0] : 'missing-@'
+    const lastAt = dbUrl.lastIndexOf('@')
+    const authorityLeft = lastAt !== -1 ? dbUrl.slice(0, lastAt) : ''
+    const hostAndQuery = lastAt !== -1 ? dbUrl.slice(lastAt + 1) : ''
+    const [hostHint, queryRaw = ''] = hostAndQuery.split('?')
+    const queryKeys = queryRaw
+      ? queryRaw.split('&').map((kv) => kv.split('=')[0]).filter(Boolean)
+      : []
+
     res.status(500).json({
       status: 'error',
       database: 'disconnected',
       diag: {
         hasDatabaseUrl: Boolean(dbUrl),
         schemeOk: /^postgres(ql)?:\/\//i.test(dbUrl),
-        hostHint,
+        hostHint: hostHint || 'missing-@',
+        queryKeys,
+        hasBracketsInAuth: /[\[\]]/.test(authorityLeft),
       },
       error: err instanceof Error ? err.message : 'Unknown error',
     })

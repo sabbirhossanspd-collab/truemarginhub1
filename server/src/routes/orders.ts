@@ -1,6 +1,7 @@
 import { Router, Response } from 'express'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'
+import { asyncHandler } from '../lib/asyncHandler.js'
 import { authMiddleware, AuthRequest } from '../middleware/auth.js'
 import {
   mapCourierRow,
@@ -59,7 +60,7 @@ const importCsvSchema = z.object({
 })
 
 // GET /api/orders
-router.get('/', async (req: AuthRequest, res: Response) => {
+router.get('/', asyncHandler(async (req: AuthRequest, res: Response) => {
   const userId = req.userId!
   const status = typeof req.query.status === 'string' ? normalizeOrderStatus(req.query.status) : undefined
   const courier = typeof req.query.courier === 'string' ? req.query.courier : undefined
@@ -78,10 +79,10 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     orderBy: { orderDate: 'desc' },
   })
   res.json({ orders })
-})
+}))
 
 // POST /api/orders
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', asyncHandler(async (req: AuthRequest, res: Response) => {
   const parsed = createOrderSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten().fieldErrors })
@@ -136,10 +137,10 @@ router.post('/', async (req: AuthRequest, res: Response) => {
   })
 
   res.status(201).json({ order })
-})
+}))
 
 // PATCH /api/orders/:id
-router.patch('/:id', async (req: AuthRequest, res: Response) => {
+router.patch('/:id', asyncHandler(async (req: AuthRequest, res: Response) => {
   const parsed = updateOrderSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten().fieldErrors })
@@ -198,10 +199,10 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
   })
 
   res.json({ order })
-})
+}))
 
 // POST /api/orders/import-csv
-router.post('/import-csv', async (req: AuthRequest, res: Response) => {
+router.post('/import-csv', asyncHandler(async (req: AuthRequest, res: Response) => {
   const parsed = importCsvSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten().fieldErrors })
@@ -296,6 +297,6 @@ router.post('/import-csv', async (req: AuthRequest, res: Response) => {
     totalProcessed: upserts.length,
     orders,
   })
-})
+}))
 
 export default router

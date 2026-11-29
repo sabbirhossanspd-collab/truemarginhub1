@@ -1,6 +1,7 @@
 import { Router, Response } from 'express'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'
+import { asyncHandler } from '../lib/asyncHandler.js'
 import { authMiddleware, AuthRequest } from '../middleware/auth.js'
 
 const router = Router()
@@ -17,16 +18,16 @@ const productCreateSchema = z.object({
 const productUpdateSchema = productCreateSchema.partial()
 
 // GET /api/products
-router.get('/', async (req: AuthRequest, res: Response) => {
+router.get('/', asyncHandler(async (req: AuthRequest, res: Response) => {
   const products = await prisma.product.findMany({
     where: { userId: req.userId! },
     orderBy: { createdAt: 'desc' },
   })
   res.json({ products })
-})
+}))
 
 // POST /api/products
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', asyncHandler(async (req: AuthRequest, res: Response) => {
   const parsed = productCreateSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten().fieldErrors })
@@ -48,10 +49,10 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     data: { userId, name, sku, sellingPrice, cogs, packagingCost },
   })
   res.status(201).json({ product })
-})
+}))
 
 // PUT /api/products/:id
-router.put('/:id', async (req: AuthRequest, res: Response) => {
+router.put('/:id', asyncHandler(async (req: AuthRequest, res: Response) => {
   const parsed = productUpdateSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten().fieldErrors })
@@ -82,10 +83,10 @@ router.put('/:id', async (req: AuthRequest, res: Response) => {
     data: parsed.data,
   })
   res.json({ product })
-})
+}))
 
 // DELETE /api/products/:id
-router.delete('/:id', async (req: AuthRequest, res: Response) => {
+router.delete('/:id', asyncHandler(async (req: AuthRequest, res: Response) => {
   const userId = req.userId!
   const id = String(req.params.id)
 
@@ -97,6 +98,6 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
 
   await prisma.product.delete({ where: { id } })
   res.json({ deleted: true, id })
-})
+}))
 
 export default router

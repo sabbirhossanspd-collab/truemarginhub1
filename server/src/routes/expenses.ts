@@ -1,6 +1,7 @@
 import { Router, Response } from 'express'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'
+import { asyncHandler } from '../lib/asyncHandler.js'
 import { authMiddleware, AuthRequest } from '../middleware/auth.js'
 
 const router = Router()
@@ -18,7 +19,7 @@ const createExpenseSchema = z.object({
 })
 
 // GET /api/expenses
-router.get('/', async (req: AuthRequest, res: Response) => {
+router.get('/', asyncHandler(async (req: AuthRequest, res: Response) => {
   const userId = req.userId!
   const category = typeof req.query.category === 'string' ? req.query.category : undefined
 
@@ -30,10 +31,10 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     orderBy: { date: 'desc' },
   })
   res.json({ expenses })
-})
+}))
 
 // POST /api/expenses
-router.post('/', async (req: AuthRequest, res: Response) => {
+router.post('/', asyncHandler(async (req: AuthRequest, res: Response) => {
   const parsed = createExpenseSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten().fieldErrors })
@@ -61,10 +62,10 @@ router.post('/', async (req: AuthRequest, res: Response) => {
   })
 
   res.status(201).json({ expense })
-})
+}))
 
 // DELETE /api/expenses/:id
-router.delete('/:id', async (req: AuthRequest, res: Response) => {
+router.delete('/:id', asyncHandler(async (req: AuthRequest, res: Response) => {
   const userId = req.userId!
   const id = String(req.params.id)
 
@@ -76,6 +77,6 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
 
   await prisma.expense.delete({ where: { id } })
   res.json({ deleted: true, id })
-})
+}))
 
 export default router

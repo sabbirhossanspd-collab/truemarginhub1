@@ -1,5 +1,6 @@
 import { Router, Response } from 'express'
 import { prisma } from '../lib/prisma.js'
+import { asyncHandler } from '../lib/asyncHandler.js'
 import { authMiddleware, AuthRequest } from '../middleware/auth.js'
 
 const router = Router()
@@ -32,7 +33,7 @@ function getDateWindow(rangeRaw?: string): { range: RangeParam; startDate: Date;
 }
 
 // GET /api/finance/true-margin?range=today|7d|30d
-router.get('/true-margin', async (req: AuthRequest, res: Response) => {
+router.get('/true-margin', asyncHandler(async (req: AuthRequest, res: Response) => {
   const userId = req.userId!
   const { range, startDate, endDate, daysCount } = getDateWindow(
     typeof req.query.range === 'string' ? req.query.range : undefined,
@@ -222,6 +223,6 @@ router.get('/true-margin', async (req: AuthRequest, res: Response) => {
     skuBreakdown,
     dailySeries: Array.from(dailyMap.values()),
   })
-})
+}))
 
 export default router

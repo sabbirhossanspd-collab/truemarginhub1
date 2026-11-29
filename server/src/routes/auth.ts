@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'
+import { asyncHandler } from '../lib/asyncHandler.js'
 import { authMiddleware, AuthRequest, getJwtSecret } from '../middleware/auth.js'
 
 const router = Router()
@@ -24,7 +25,7 @@ function signToken(userId: string): string {
 }
 
 // POST /api/auth/register
-router.post('/register', async (req: Request, res: Response) => {
+router.post('/register', asyncHandler(async (req: Request, res: Response) => {
   const parsed = registerSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten().fieldErrors })
@@ -46,10 +47,10 @@ router.post('/register', async (req: Request, res: Response) => {
 
   const token = signToken(user.id)
   res.status(201).json({ token, user })
-})
+}))
 
 // POST /api/auth/login
-router.post('/login', async (req: Request, res: Response) => {
+router.post('/login', asyncHandler(async (req: Request, res: Response) => {
   const parsed = loginSchema.safeParse(req.body)
   if (!parsed.success) {
     res.status(400).json({ error: 'Validation failed', details: parsed.error.flatten().fieldErrors })
@@ -80,10 +81,10 @@ router.post('/login', async (req: Request, res: Response) => {
       createdAt: user.createdAt,
     },
   })
-})
+}))
 
 // GET /api/auth/me
-router.get('/me', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.get('/me', authMiddleware, asyncHandler(async (req: AuthRequest, res: Response) => {
   const user = await prisma.user.findUnique({
     where: { id: req.userId },
     select: { id: true, email: true, name: true, businessName: true, createdAt: true },
@@ -93,6 +94,6 @@ router.get('/me', authMiddleware, async (req: AuthRequest, res: Response) => {
     return
   }
   res.json({ user })
-})
+}))
 
 export default router

@@ -5,12 +5,10 @@ function sanitizeDbUrl(key: 'DATABASE_URL' | 'DIRECT_URL'): void {
   if (!raw) return
 
   let v = raw.trim().replace(/^["']|["']$/g, '')
-  // Strip accidental KEY= prefix if pasted into hosting env value box
   if (v.startsWith(`${key}=`)) {
     v = v.slice(key.length + 1).trim().replace(/^["']|["']$/g, '')
   }
 
-  // If password contains unescaped '@', URL-encode password segment safely
   const schemeMatch = v.match(/^(postgres(?:ql)?:\/\/)([^/?#]+)([/?#].*)?$/i)
   if (schemeMatch) {
     const [, scheme, authority, rest = ''] = schemeMatch
@@ -19,10 +17,11 @@ function sanitizeDbUrl(key: 'DATABASE_URL' | 'DIRECT_URL'): void {
       const userInfo = authority.slice(0, lastAt)
       const hostPart = authority.slice(lastAt + 1)
       const firstColon = userInfo.indexOf(':')
-      if (firstColon !== -1 && userInfo.includes('@')) {
+      if (firstColon !== -1) {
         const user = userInfo.slice(0, firstColon)
-        const pass = userInfo.slice(firstColon + 1)
-        v = `${scheme}${user}:${encodeURIComponent(pass)}@${hostPart}${rest}`
+        const rawPass = userInfo.slice(firstColon + 1)
+        const safePass = rawPass.replace(/[^a-zA-Z0-9._~%-]/g, (c) => encodeURIComponent(c))
+        v = `${scheme}${user}:${safePass}@${hostPart}${rest}`
       }
     }
   }
