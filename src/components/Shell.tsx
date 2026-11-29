@@ -40,12 +40,12 @@ function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
 
   return (
     <aside className={cx('flex h-full flex-col border-r border-line bg-sidebar', rail ? 'w-[72px] xl:w-[252px]' : 'w-[280px]')}>
-      <div className={cx('flex h-16 shrink-0 items-center border-b border-line-soft', rail ? 'justify-center xl:justify-start xl:px-5' : 'px-5')}>
+      <div className={cx('flex h-16 shrink-0 items-center border-b border-line-soft', rail ? 'justify-center xl:justify-start xl:px-4' : 'px-4')}>
         <span className={rail ? 'xl:hidden' : 'hidden'}>
           <Logo compact />
         </span>
         <span className={rail ? 'hidden xl:block' : ''}>
-          <Logo />
+          <Logo size="md" />
         </span>
       </div>
 
@@ -354,8 +354,11 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
       <IconButton label="Open navigation" className="lg:hidden" onClick={onMenu}>
         <Menu className="size-5" />
       </IconButton>
-      <span className="lg:hidden">
+      <span className="sm:hidden">
         <Logo compact />
+      </span>
+      <span className="hidden sm:inline-flex lg:hidden">
+        <Logo size="sm" />
       </span>
       <BusinessBadge />
       <span className="hidden h-5 w-px bg-line md:block" />

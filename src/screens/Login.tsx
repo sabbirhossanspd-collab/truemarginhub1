@@ -139,9 +139,9 @@ export function Login() {
       <section className="relative hidden overflow-hidden border-r border-line bg-[#0F1522] lg:flex lg:flex-col">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_30%_40%,rgba(117,103,248,.2),transparent_70%),radial-gradient(45%_40%_at_85%_85%,rgba(78,155,255,.12),transparent_70%)]" />
         <div className="relative flex flex-1 flex-col px-12 py-10 xl:px-16">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-4">
             <button type="button" onClick={() => navigate('landing')} className="text-left">
-              <Logo />
+              <Logo size="lg" />
             </button>
             <button
               type="button"
@@ -175,9 +175,9 @@ export function Login() {
 
       {/* Form panel */}
       <section className="relative flex flex-col bg-[radial-gradient(60%_40%_at_50%_0%,rgba(117,103,248,.07),transparent_70%)] px-5 py-8 sm:px-12 xl:px-16">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <button type="button" onClick={() => navigate('landing')} className="lg:hidden text-left">
-            <Logo />
+            <Logo size="sm" />
           </button>
           <span className="ml-auto text-meta text-muted">
             {signup ? 'Have an account?' : 'New seller?'}{' '}

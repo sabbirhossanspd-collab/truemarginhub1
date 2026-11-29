@@ -1,4 +1,4 @@
-import { forwardRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 import { ArrowDownRight, ArrowUpRight, Check, Loader2, Minus, Search } from 'lucide-react'
 import { couriers, riskLevel, statusColor, type CourierId, type OrderStatus, type PaymentStatus } from '../data'
 
@@ -384,32 +384,96 @@ export function EmptyState({ icon, title, body, action }: { icon: ReactNode; tit
 export const Skeleton = ({ className }: { className?: string }) => <div className={cx('skeleton rounded-control', className)} />
 
 /* ---------- Brand ---------- */
-export function LogoMark({ size = 30 }: { size?: number }) {
+export function LogoMark({ size = 34, className }: { size?: number; className?: string }) {
+  const uid = useId().replace(/:/g, '')
+  const gradId = `tmh-grad-${uid}`
+  const glowId = `tmh-glow-${uid}`
+  const width = Math.round(size * 1.12)
+
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden>
+    <svg
+      width={width}
+      height={size}
+      viewBox="0 0 48 44"
+      fill="none"
+      className={cx('shrink-0', className)}
+      aria-hidden="true"
+    >
       <defs>
-        <linearGradient id="tmh-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9488FF" />
-          <stop offset="1" stopColor="#5A4BEA" />
+        <linearGradient id={gradId} x1="4%" y1="96%" x2="96%" y2="4%">
+          <stop offset="0%" stopColor="#7567f8" />
+          <stop offset="48%" stopColor="#4e9bff" />
+          <stop offset="100%" stopColor="#31c48d" />
         </linearGradient>
+        <filter id={glowId} x="-15%" y="-15%" width="130%" height="130%">
+          <feDropShadow dx="0" dy="0" stdDeviation="1.4" floodColor="#31c48d" floodOpacity="0.28" />
+        </filter>
       </defs>
-      <rect width="32" height="32" rx="9" fill="url(#tmh-g)" />
-      <rect x="0.5" y="0.5" width="31" height="31" rx="8.5" fill="none" stroke="#fff" strokeOpacity=".18" />
-      {/* Margin waterfall: revenue → costs → true margin */}
-      <rect x="7" y="8.5" width="18" height="3.4" rx="1.7" fill="#fff" />
-      <rect x="12.5" y="14.3" width="12.5" height="3.4" rx="1.7" fill="#fff" fillOpacity=".55" />
-      <rect x="18" y="20.1" width="7" height="3.4" rx="1.7" fill="#4E9BFF" />
+
+      <g filter={`url(#${glowId})`}>
+        {/* Geometric "T" ribbon */}
+        <path
+          d="M3 14.5 L6.5 10 H24.5 L21 14.5 H14 V28.5 L9.5 33.5 V14.5 Z"
+          fill="#0d111b"
+          stroke={`url(#${gradId})`}
+          strokeWidth={2}
+          strokeLinejoin="miter"
+        />
+
+        {/* Geometric "M" ascending profit ribbon */}
+        <path
+          d="M8 38 L20.5 23 L26.5 29 L42.5 13 V34 L38 38.5 V23 L26.5 34.5 L20.5 28.5 L12.5 38 Z"
+          fill="#0d111b"
+          stroke={`url(#${gradId})`}
+          strokeWidth={2}
+          strokeLinejoin="miter"
+        />
+
+        {/* 3 Ascending Growth Bars */}
+        <path d="M26.5 15 L30.5 13.5 V21.5 L26.5 25.5 Z" fill={`url(#${gradId})`} />
+        <path d="M32.5 9.5 L36.5 8 V15.5 L32.5 19.5 Z" fill={`url(#${gradId})`} />
+        <path d="M38.5 4.5 L42.5 3 V9.5 L38.5 13.5 Z" fill={`url(#${gradId})`} />
+      </g>
     </svg>
   )
 }
 
-export function Logo({ compact }: { compact?: boolean }) {
+export function Logo({
+  compact,
+  size = 'md',
+  showSubtitle = false,
+  className,
+}: {
+  compact?: boolean
+  size?: 'sm' | 'md' | 'lg'
+  showSubtitle?: boolean
+  className?: string
+}) {
+  const markSize = size === 'lg' ? 38 : size === 'sm' ? 28 : 34
+  const textSize = size === 'lg' ? 'text-[19px]' : size === 'sm' ? 'text-[15px]' : 'text-[16px]'
+
   return (
-    <span className="flex items-center gap-2.5">
-      <LogoMark />
+    <span className={cx('inline-flex items-center gap-2.5 shrink-0', className)}>
+      <LogoMark size={compact ? 30 : markSize} />
       {!compact && (
-        <span className="text-[15px] font-semibold tracking-[-0.02em] text-fg">
-          TrueMargin<span className="text-muted">Hub</span>
+        <span className="flex flex-col leading-none">
+          <span className={cx(textSize, 'font-bold tracking-[-0.025em] whitespace-nowrap text-[#f4f6fc]')}>
+            TrueMargin
+            <span className="relative inline-block text-[#31c48d]">
+              Hub
+              {size !== 'sm' && (
+                <span className="pointer-events-none absolute -bottom-1 left-0 right-0 flex items-center" aria-hidden="true">
+                  <span className="h-[1.5px] flex-1 bg-gradient-to-r from-transparent via-[#31c48d]/75 to-[#31c48d]" />
+                  <span className="size-[4px] rounded-full bg-[#31c48d] shadow-[0_0_6px_#31c48d]" />
+                </span>
+              )}
+            </span>
+          </span>
+          {showSubtitle && (
+            <span className="mt-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-tm-subtle">
+              Net Margin OS
+            </span>
+          )}
         </span>
       )}
     </span>

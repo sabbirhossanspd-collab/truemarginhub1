@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Logo } from '../components/ui'
 import { useApp } from '../store'
 
 type HeroRangeKey = '7d' | '30d' | '90d'
@@ -207,33 +208,9 @@ export function Landing() {
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            className="flex items-center gap-2.5 group text-left"
+            className="flex items-center text-left rounded-lg focus:outline-none"
           >
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-tm-primary to-tm-blue shadow-[0_0_40px_-12px_rgba(117,103,248,0.35)]">
-              <svg
-                className="h-5 w-5 text-white"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth={2.2}
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M4 19V5" />
-                <path d="M4 19h16" />
-                <path d="M8 15v-4" />
-                <path d="M12 15V8" />
-                <path d="M16 15v-2" />
-                <path d="M20 15V6" />
-              </svg>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-base font-bold tracking-tight text-tm-text leading-none">
-                TrueMargin<span className="text-tm-primary">Hub</span>
-              </span>
-              <span className="text-[10px] font-mono uppercase tracking-wider text-tm-subtle mt-0.5">Net Margin OS</span>
-            </div>
+            <Logo size="md" showSubtitle />
           </button>
 
           {/* Desktop Navigation Links */}
@@ -1367,16 +1344,7 @@ export function Landing() {
       <footer className="border-t border-tm-border bg-tm-surface/80 py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-6 lg:px-8">
           <div className="flex flex-col items-center sm:items-start gap-2">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-tm-primary to-tm-blue">
-                <svg className="h-4 w-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-2M20 15V6" />
-                </svg>
-              </div>
-              <span className="text-sm font-bold text-tm-text">
-                TrueMargin<span className="text-tm-primary">Hub</span>
-              </span>
-            </div>
+            <Logo size="sm" />
             <div className="inline-flex items-center gap-1.5 rounded-full border border-tm-border bg-tm-card px-2.5 py-0.5 text-[11px] text-tm-muted">
               <span className="h-1.5 w-1.5 rounded-full bg-tm-success" />
               Built in Dhaka, Bangladesh
