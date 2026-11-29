@@ -12,15 +12,16 @@ import {
 } from './lib/api'
 
 export type Page = 'overview' | 'products' | 'orders' | 'expenses'
-export type Route = 'login' | Page
+export type Route = 'landing' | 'login' | Page
 
-const allRoutes: Route[] = ['login', 'overview', 'products', 'orders', 'expenses']
+const allRoutes: Route[] = ['landing', 'login', 'overview', 'products', 'orders', 'expenses']
+const publicRoutes: Route[] = ['landing', 'login']
 
 type Toast = { id: number; title: string; body?: string; tone?: 'success' | 'info' | 'warning' }
 
 interface Ctx {
   route: Route
-  navigate: (r: Route) => void
+  navigate: (r: Route, query?: string) => void
   range: RangeKey
   setRange: (r: RangeKey) => void
   user: AuthUser | null
@@ -37,8 +38,9 @@ export const useApp = () => {
 }
 
 const parseHash = (): Route => {
-  const raw = window.location.hash.replace('#/', '').split('?')[0]
-  return allRoutes.includes(raw as Route) ? (raw as Route) : 'login'
+  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0]
+  if (!raw) return 'landing'
+  return allRoutes.includes(raw as Route) ? (raw as Route) : 'landing'
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -46,15 +48,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [route, setRoute] = useState<Route>(() => {
     const token = getStoredToken()
     const parsed = parseHash()
-    if (!token) return 'login'
-    return parsed === 'login' ? 'overview' : parsed
+    if (!token) return parsed === 'login' ? 'login' : 'landing'
+    return parsed === 'login' || parsed === 'landing' ? 'overview' : parsed
   })
   const [range, setRange] = useState<RangeKey>('30D')
   const [toasts, setToasts] = useState<Toast[]>([])
 
-  const navigate = useCallback((r: Route) => {
+  const navigate = useCallback((r: Route, query?: string) => {
     setRoute(r)
-    window.location.hash = `/${r}`
+    window.location.hash = r === 'landing' ? '/' : `/${r}${query ? `?${query}` : ''}`
     window.scrollTo({ top: 0 })
   }, [])
 
@@ -70,7 +72,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     clearStoredAuth()
     setUser(null)
-    navigate('login')
+    navigate('landing')
   }, [navigate])
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const token = getStoredToken()
     if (!token) {
-      if (route !== 'login') navigate('login')
+      if (!publicRoutes.includes(route)) navigate('landing')
       return
     }
     authApi
@@ -97,16 +99,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         clearStoredAuth()
         setUser(null)
-        navigate('login')
+        navigate('landing')
       })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onHash = () => {
       const next = parseHash()
-      if (!getStoredToken() && next !== 'login') {
-        setRoute('login')
-        window.location.hash = '#/login'
+      if (!getStoredToken() && !publicRoutes.includes(next)) {
+        setRoute('landing')
+        window.location.hash = '#/'
         return
       }
       setRoute(next)

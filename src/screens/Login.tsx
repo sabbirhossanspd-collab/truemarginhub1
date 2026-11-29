@@ -75,8 +75,10 @@ function BrandVisual() {
 type Mode = 'Sign in' | 'Create account'
 
 export function Login() {
-  const { loginSession, toast } = useApp()
-  const [mode, setMode] = useState<Mode>('Sign in')
+  const { loginSession, navigate, toast } = useApp()
+  const [mode, setMode] = useState<Mode>(() =>
+    window.location.hash.includes('mode=signup') ? 'Create account' : 'Sign in',
+  )
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -115,7 +117,18 @@ export function Login() {
       <section className="relative hidden overflow-hidden border-r border-line bg-[#0F1522] lg:flex lg:flex-col">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(55%_45%_at_30%_40%,rgba(117,103,248,.2),transparent_70%),radial-gradient(45%_40%_at_85%_85%,rgba(78,155,255,.12),transparent_70%)]" />
         <div className="relative flex flex-1 flex-col px-12 py-10 xl:px-16">
-          <Logo />
+          <div className="flex items-center justify-between">
+            <button type="button" onClick={() => navigate('landing')} className="text-left">
+              <Logo />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('landing')}
+              className="text-meta font-medium text-muted hover:text-fg transition-colors"
+            >
+              ← Back to home
+            </button>
+          </div>
           <div className="mt-16 max-w-[520px] xl:mt-20">
             <div className="text-meta font-medium tracking-[0.12em] text-primary-hi uppercase">TrueMarginHub V1 · Bangladesh F-Commerce</div>
             <h1 className="mt-4 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-fg xl:text-display">
@@ -141,9 +154,9 @@ export function Login() {
       {/* Form panel */}
       <section className="relative flex flex-col bg-[radial-gradient(60%_40%_at_50%_0%,rgba(117,103,248,.07),transparent_70%)] px-5 py-8 sm:px-12 xl:px-16">
         <div className="flex items-center justify-between">
-          <span className="lg:hidden">
+          <button type="button" onClick={() => navigate('landing')} className="lg:hidden text-left">
             <Logo />
-          </span>
+          </button>
           <span className="ml-auto text-meta text-muted">
             {signup ? 'Have an account?' : 'New seller?'}{' '}
             <button
