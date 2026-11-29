@@ -49,24 +49,39 @@ app.get('/api/health', async (_req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     })
   } catch (err) {
-    const dbUrl = process.env.DATABASE_URL || ''
-    const lastAt = dbUrl.lastIndexOf('@')
-    const authorityLeft = lastAt !== -1 ? dbUrl.slice(0, lastAt) : ''
-    const hostAndQuery = lastAt !== -1 ? dbUrl.slice(lastAt + 1) : ''
-    const [hostHint, queryRaw = ''] = hostAndQuery.split('?')
-    const queryKeys = queryRaw
-      ? queryRaw.split('&').map((kv) => kv.split('=')[0]).filter(Boolean)
-      : []
+    const inspectUrl = (raw?: string) => {
+      const val = raw || ''
+      let parseErr: string | null = null
+      let protocol = ''
+      let username = ''
+      let host = ''
+      let port = ''
+      let pathname = ''
+      let search = ''
+      let passLen = 0
+      let badPercent = false
+      try {
+        const u = new URL(val)
+        protocol = u.protocol
+        username = u.username
+        host = u.hostname
+        port = u.port
+        pathname = u.pathname
+        search = u.search
+        passLen = u.password.length
+        badPercent = /%(?![0-9A-Fa-f]{2})/.test(u.password)
+      } catch (e) {
+        parseErr = e instanceof Error ? e.message : 'Invalid URL'
+      }
+      return { hasVal: Boolean(val), parseErr, protocol, username, host, port, pathname, search, passLen, badPercent }
+    }
 
     res.status(500).json({
       status: 'error',
       database: 'disconnected',
       diag: {
-        hasDatabaseUrl: Boolean(dbUrl),
-        schemeOk: /^postgres(ql)?:\/\//i.test(dbUrl),
-        hostHint: hostHint || 'missing-@',
-        queryKeys,
-        hasBracketsInAuth: /[\[\]]/.test(authorityLeft),
+        databaseUrl: inspectUrl(process.env.DATABASE_URL),
+        directUrl: inspectUrl(process.env.DIRECT_URL),
       },
       error: err instanceof Error ? err.message : 'Unknown error',
     })
