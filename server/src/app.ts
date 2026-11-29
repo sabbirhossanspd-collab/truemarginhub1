@@ -57,7 +57,6 @@ app.get('/api/health', async (_req: Request, res: Response) => {
       let host = ''
       let port = ''
       let pathname = ''
-      let search = ''
       let passLen = 0
       let badPercent = false
       try {
@@ -67,13 +66,12 @@ app.get('/api/health', async (_req: Request, res: Response) => {
         host = u.hostname
         port = u.port
         pathname = u.pathname
-        search = u.search
         passLen = u.password.length
         badPercent = /%(?![0-9A-Fa-f]{2})/.test(u.password)
       } catch (e) {
         parseErr = e instanceof Error ? e.message : 'Invalid URL'
       }
-      return { hasVal: Boolean(val), parseErr, protocol, username, host, port, pathname, search, passLen, badPercent }
+      return { hasVal: Boolean(val), parseErr, protocol, username, host, port, pathname, passLen, badPercent }
     }
 
     res.status(500).json({
