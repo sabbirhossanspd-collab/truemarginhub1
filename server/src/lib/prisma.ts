@@ -4,27 +4,34 @@ function sanitizeDbUrl(key: 'DATABASE_URL' | 'DIRECT_URL'): void {
   const raw = process.env[key]
   if (!raw) return
 
-  let v = raw.trim().replace(/^["']|["']$/g, '')
+  // Take first line in case multi-line .env block was pasted into one field
+  let v = raw.trim().split(/\r?\n/)[0].trim().replace(/^["']|["']$/g, '')
   if (v.startsWith(`${key}=`)) {
     v = v.slice(key.length + 1).trim().replace(/^["']|["']$/g, '')
   }
 
-  const schemeMatch = v.match(/^(postgres(?:ql)?:\/\/)([^/?#]+)([/?#].*)?$/i)
+  // Strip any concatenated env vars (e.g. ...15DIRECT_URL=... or ...JWT_SECRET=...)
+  v = v.split(/(?:DATABASE_URL=|DIRECT_URL=|JWT_SECRET=)/i)[0].trim()
+
+  const schemeMatch = v.match(/^(postgres(?:ql)?:\/\/)([^/?#]+)([\s\S]*)$/i)
   if (schemeMatch) {
     const [, scheme, authority, restRaw = ''] = schemeMatch
-    let rest = restRaw
+    let rest = restRaw.trim()
 
-    // Repair accidentally concatenated env lines inside the query string
-    if (/(DATABASE_URL=|DIRECT_URL=|JWT_SECRET=)/i.test(rest)) {
-      const isPooler = authority.includes(':6543') || rest.includes('pgbouncer')
-      rest = isPooler
-        ? '/postgres?pgbouncer=true&sslmode=require&connect_timeout=15'
-        : '/postgres?sslmode=require&connect_timeout=15'
-      // Keep original pathname if valid
-      const pathOnly = restRaw.split('?')[0]
-      if (pathOnly && pathOnly.startsWith('/')) {
-        rest = `${pathOnly}${isPooler ? '?pgbouncer=true&sslmode=require&connect_timeout=15' : '?sslmode=require&connect_timeout=15'}`
+    // Ensure valid query string if pgbouncer= got cut off mid-value
+    if (rest.includes('?')) {
+      const [pathOnly, qOnly] = rest.split('?')
+      const params = new URLSearchParams(qOnly)
+      if (params.has('pgbouncer') && params.get('pgbouncer') !== 'true') {
+        params.set('pgbouncer', 'true')
       }
+      if (params.has('connect_timeout') && !/^\d+$/.test(params.get('connect_timeout') || '')) {
+        params.set('connect_timeout', '15')
+      }
+      if (params.has('sslmode') && !['require', 'prefer', 'verify-full', 'disable'].includes(params.get('sslmode') || '')) {
+        params.set('sslmode', 'require')
+      }
+      rest = `${pathOnly}?${params.toString()}`
     }
 
     const lastAt = authority.lastIndexOf('@')
