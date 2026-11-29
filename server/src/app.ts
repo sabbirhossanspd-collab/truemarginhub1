@@ -49,9 +49,16 @@ app.get('/api/health', async (_req: Request, res: Response) => {
       timestamp: new Date().toISOString(),
     })
   } catch (err) {
+    const dbUrl = process.env.DATABASE_URL || ''
+    const hostHint = dbUrl.includes('@') ? dbUrl.slice(dbUrl.lastIndexOf('@') + 1).split('?')[0] : 'missing-@'
     res.status(500).json({
       status: 'error',
       database: 'disconnected',
+      diag: {
+        hasDatabaseUrl: Boolean(dbUrl),
+        schemeOk: /^postgres(ql)?:\/\//i.test(dbUrl),
+        hostHint,
+      },
       error: err instanceof Error ? err.message : 'Unknown error',
     })
   }

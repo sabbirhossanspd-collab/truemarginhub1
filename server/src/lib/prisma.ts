@@ -1,12 +1,37 @@
 import { PrismaClient } from '@prisma/client'
 
-// Strip accidental surrounding quotes/whitespace if pasted into hosting env vars
-for (const key of ['DATABASE_URL', 'DIRECT_URL'] as const) {
-  const val = process.env[key]
-  if (val) {
-    process.env[key] = val.trim().replace(/^["']|["']$/g, '')
+function sanitizeDbUrl(key: 'DATABASE_URL' | 'DIRECT_URL'): void {
+  const raw = process.env[key]
+  if (!raw) return
+
+  let v = raw.trim().replace(/^["']|["']$/g, '')
+  // Strip accidental KEY= prefix if pasted into hosting env value box
+  if (v.startsWith(`${key}=`)) {
+    v = v.slice(key.length + 1).trim().replace(/^["']|["']$/g, '')
   }
+
+  // If password contains unescaped '@', URL-encode password segment safely
+  const schemeMatch = v.match(/^(postgres(?:ql)?:\/\/)([^/?#]+)([/?#].*)?$/i)
+  if (schemeMatch) {
+    const [, scheme, authority, rest = ''] = schemeMatch
+    const lastAt = authority.lastIndexOf('@')
+    if (lastAt !== -1) {
+      const userInfo = authority.slice(0, lastAt)
+      const hostPart = authority.slice(lastAt + 1)
+      const firstColon = userInfo.indexOf(':')
+      if (firstColon !== -1 && userInfo.includes('@')) {
+        const user = userInfo.slice(0, firstColon)
+        const pass = userInfo.slice(firstColon + 1)
+        v = `${scheme}${user}:${encodeURIComponent(pass)}@${hostPart}${rest}`
+      }
+    }
+  }
+
+  process.env[key] = v
 }
+
+sanitizeDbUrl('DATABASE_URL')
+sanitizeDbUrl('DIRECT_URL')
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient
