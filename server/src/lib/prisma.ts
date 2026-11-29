@@ -11,7 +11,22 @@ function sanitizeDbUrl(key: 'DATABASE_URL' | 'DIRECT_URL'): void {
 
   const schemeMatch = v.match(/^(postgres(?:ql)?:\/\/)([^/?#]+)([/?#].*)?$/i)
   if (schemeMatch) {
-    const [, scheme, authority, rest = ''] = schemeMatch
+    const [, scheme, authority, restRaw = ''] = schemeMatch
+    let rest = restRaw
+
+    // Repair accidentally concatenated env lines inside the query string
+    if (/(DATABASE_URL=|DIRECT_URL=|JWT_SECRET=)/i.test(rest)) {
+      const isPooler = authority.includes(':6543') || rest.includes('pgbouncer')
+      rest = isPooler
+        ? '/postgres?pgbouncer=true&sslmode=require&connect_timeout=15'
+        : '/postgres?sslmode=require&connect_timeout=15'
+      // Keep original pathname if valid
+      const pathOnly = restRaw.split('?')[0]
+      if (pathOnly && pathOnly.startsWith('/')) {
+        rest = `${pathOnly}${isPooler ? '?pgbouncer=true&sslmode=require&connect_timeout=15' : '?sslmode=require&connect_timeout=15'}`
+      }
+    }
+
     const lastAt = authority.lastIndexOf('@')
     if (lastAt !== -1) {
       const userInfo = authority.slice(0, lastAt)
