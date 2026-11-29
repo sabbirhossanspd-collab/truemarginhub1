@@ -1,0 +1,30 @@
+import { AppProvider, useApp } from './store'
+import { Shell } from './components/Shell'
+import { Login } from './screens/Login'
+import { Dashboard } from './screens/Dashboard'
+import { Products } from './screens/Products'
+import { Orders } from './screens/Orders'
+import { Expenses } from './screens/Expenses'
+
+function Router() {
+  const { route } = useApp()
+
+  if (route === 'login') return <Login />
+
+  return (
+    <Shell>
+      {route === 'overview' && <Dashboard />}
+      {route === 'products' && <Products />}
+      {route === 'orders' && <Orders />}
+      {route === 'expenses' && <Expenses />}
+    </Shell>
+  )
+}
+
+export default function App() {
+  return (
+    <AppProvider>
+      <Router />
+    </AppProvider>
+  )
+}

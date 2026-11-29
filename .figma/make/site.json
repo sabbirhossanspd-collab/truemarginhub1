@@ -1,0 +1,10 @@
+{
+  "description": "Manage e-commerce revenue, orders, and courier performance in one AI-powered dashboard, helping online retailers improve margins and reduce delivery risk.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

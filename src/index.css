@@ -1,0 +1,137 @@
+@import 'tailwindcss';
+
+/*
+  TrueMarginHub design tokens — Modern Fintech CRM (dark)
+  Color · typography · radius · elevation · motion. Spacing uses Tailwind's 4px scale.
+*/
+@theme {
+  --font-sans: 'Geist', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Surfaces */
+  --color-bg: #0d111b;
+  --color-sidebar: #111725;
+  --color-surface: #151d2b;
+  --color-elevated: #1b2535;
+  --color-hover: #212c3f;
+  --color-line: #273246;
+  --color-line-soft: #1f2939;
+
+  /* Text */
+  --color-fg: #f4f6fc;
+  --color-muted: #929db0;
+  --color-subtle: #5f6b80;
+
+  /* Brand + semantic */
+  --color-primary: #7567f8;
+  --color-primary-hi: #9d93ff;
+  --color-primary-lo: #5a4bea;
+  --color-blue: #4e9bff;
+  --color-success: #31c48d;
+  --color-warning: #f4b860;
+  --color-danger: #f16b75;
+  --color-info: #4e9bff;
+  --color-orange: #f2925c;
+
+  /* Type scale */
+  --text-display: 2.5rem;
+  --text-display--line-height: 1.08;
+  --text-h1: 1.625rem;
+  --text-h1--line-height: 1.2;
+  --text-metric: 1.75rem;
+  --text-metric--line-height: 1;
+  --text-h3: 0.9375rem;
+  --text-h3--line-height: 1.35;
+  --text-body: 0.8125rem;
+  --text-body--line-height: 1.5;
+  --text-meta: 0.75rem;
+  --text-meta--line-height: 1.4;
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1.3;
+
+  /* Radius */
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-panel: 18px;
+
+  /* Elevation */
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 2px 6px -2px rgba(3, 6, 14, 0.5);
+  --shadow-raised: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 48px -12px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(0, 0, 0, 0.2);
+  --shadow-focus: 0 0 0 3px rgba(117, 103, 248, 0.3);
+
+  /* Motion */
+  --animate-fade: fade 160ms ease-out;
+  --animate-pop: pop 180ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  --animate-drawer: drawer 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-drawer-left: drawer-left 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes drawer {
+    from { transform: translateX(100%); }
+    to { transform: none; }
+  }
+  @keyframes drawer-left {
+    from { transform: translateX(-100%); }
+    to { transform: none; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes shimmer {
+    from { background-position: -400px 0; }
+    to { background-position: 400px 0; }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  ::selection {
+    background: rgba(117, 103, 248, 0.35);
+  }
+  input::placeholder {
+    color: var(--color-subtle);
+  }
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus);
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #2a3549 transparent;
+  }
+  .skeleton {
+    background: linear-gradient(90deg, #1b2535 0, #243048 40%, #1b2535 80%);
+    background-size: 800px 100%;
+    animation: var(--animate-shimmer);
+  }
+  .hairline-top {
+    background-image: linear-gradient(90deg, transparent, rgba(117, 103, 248, 0.5), transparent);
+  }
+}

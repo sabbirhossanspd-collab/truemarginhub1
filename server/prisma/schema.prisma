@@ -1,0 +1,94 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+// Production-ready PostgreSQL (Supabase compatible).
+// DATABASE_URL uses the transaction/session pooler; DIRECT_URL is used by Prisma migrations.
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  businessName String
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  products     Product[]
+  orders       Order[]
+  expenses     Expense[]
+}
+
+model Product {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name          String
+  sku           String
+  sellingPrice  Float
+  cogs          Float
+  packagingCost Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  orders        Order[]
+
+  @@unique([userId, sku])
+  @@index([userId])
+}
+
+model Order {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  productId     String?
+  product       Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  orderNumber   String
+  customerName  String
+  customerPhone String?
+  city          String?
+  sku           String
+  productName   String
+  quantity      Int      @default(1)
+  courier       String   // "Steadfast" | "Pathao" | "RedX" | "Manual"
+  trackingCode  String?
+  status        String   @default("Pending") // "Pending" | "Delivered" | "Returned" | "Cancelled"
+
+  codAmount     Float    // Gross collectible amount (BDT)
+  courierFee    Float    @default(0) // Delivery charge (BDT)
+  codFee        Float    @default(0) // COD collection fee (BDT)
+  returnFee     Float    @default(0) // Reverse shipping loss on returned parcels (BDT)
+  cogsSnapshot  Float    @default(0) // Unit (COGS + packagingCost) * quantity at order time
+
+  orderDate     DateTime @default(now())
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, orderNumber])
+  @@index([userId, orderDate])
+  @@index([userId, sku])
+  @@index([userId, status])
+}
+
+model Expense {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  category  String   // "AD_SPEND" | "OPERATIONAL" | "OTHER"
+  amount    Float
+  date      DateTime @default(now())
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, date])
+  @@index([userId, category])
+}
