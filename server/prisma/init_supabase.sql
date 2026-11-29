@@ -5,7 +5,8 @@ CREATE SCHEMA IF NOT EXISTS "public";
 CREATE TABLE "User" (
     "id" TEXT NOT NULL,
     "email" TEXT NOT NULL,
-    "passwordHash" TEXT NOT NULL,
+    "passwordHash" TEXT,
+    "googleId" TEXT,
     "name" TEXT NOT NULL,
     "businessName" TEXT NOT NULL,
     "steadfastApiKey" TEXT,
@@ -77,6 +78,9 @@ CREATE TABLE "Expense" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_googleId_key" ON "User"("googleId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "User_steadfastWebhookToken_key" ON "User"("steadfastWebhookToken");

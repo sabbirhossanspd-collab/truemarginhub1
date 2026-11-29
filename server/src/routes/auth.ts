@@ -1,12 +1,17 @@
 import { Router, Request, Response } from 'express'
 import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
+import { OAuth2Client } from 'google-auth-library'
 import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'
 import { asyncHandler } from '../lib/asyncHandler.js'
 import { authMiddleware, AuthRequest, getJwtSecret } from '../middleware/auth.js'
 
 const router = Router()
+
+const DEFAULT_GOOGLE_CLIENT_ID = '1039761620458-ug558ojnpksuvosfj21m72o6445roumr.apps.googleusercontent.com'
+const getGoogleClientId = () => (process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID).trim()
+const googleClient = new OAuth2Client()
 
 const registerSchema = z.object({
   email: z.string().email().transform((s) => s.trim().toLowerCase()),
@@ -18,6 +23,10 @@ const registerSchema = z.object({
 const loginSchema = z.object({
   email: z.string().email().transform((s) => s.trim().toLowerCase()),
   password: z.string().min(1, 'Password is required'),
+})
+
+const googleAuthSchema = z.object({
+  credential: z.string().min(1, 'Google credential token is required'),
 })
 
 function signToken(userId: string): string {
@@ -64,10 +73,80 @@ router.post('/login', asyncHandler(async (req: Request, res: Response) => {
     return
   }
 
+  if (!user.passwordHash) {
+    res.status(401).json({ error: 'This account uses Google Sign-In. Please click "Continue with Google".' })
+    return
+  }
+
   const valid = await bcrypt.compare(password, user.passwordHash)
   if (!valid) {
     res.status(401).json({ error: 'Invalid email or password' })
     return
+  }
+
+  const token = signToken(user.id)
+  res.json({
+    token,
+    user: {
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      businessName: user.businessName,
+      createdAt: user.createdAt,
+    },
+  })
+}))
+
+// POST /api/auth/google
+router.post('/google', asyncHandler(async (req: Request, res: Response) => {
+  const parsed = googleAuthSchema.safeParse(req.body)
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Google credential token is required' })
+    return
+  }
+
+  const clientId = getGoogleClientId()
+  let payload
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken: parsed.data.credential,
+      audience: clientId,
+    })
+    payload = ticket.getPayload()
+  } catch {
+    res.status(401).json({ error: 'Invalid or expired Google credential' })
+    return
+  }
+
+  if (!payload?.email || !payload.sub || payload.email_verified === false) {
+    res.status(401).json({ error: 'Google account email could not be verified' })
+    return
+  }
+
+  const email = payload.email.trim().toLowerCase()
+  const googleId = payload.sub.trim()
+  const displayName = (payload.name || email.split('@')[0] || 'Seller').trim()
+  const defaultBusinessName = `${displayName}'s Store`
+
+  let user = await prisma.user.findFirst({
+    where: { OR: [{ googleId }, { email }] },
+  })
+
+  if (!user) {
+    user = await prisma.user.create({
+      data: {
+        email,
+        googleId,
+        passwordHash: null,
+        name: displayName,
+        businessName: defaultBusinessName,
+      },
+    })
+  } else if (!user.googleId) {
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { googleId },
+    })
   }
 
   const token = signToken(user.id)

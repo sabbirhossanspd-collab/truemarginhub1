@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { GoogleLogin, type CredentialResponse } from '@react-oauth/google'
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Store, User } from 'lucide-react'
 import { Button, Logo, Segmented, TextField, cx } from '../components/ui'
 import { Sparkline } from '../components/charts'
@@ -89,6 +90,27 @@ export function Login() {
   const [password, setPassword] = useState('')
 
   const signup = mode === 'Create account'
+
+  const handleGoogleSuccess = async (credResponse: CredentialResponse) => {
+    if (!credResponse.credential) {
+      setError('Google sign-in did not return a valid credential.')
+      return
+    }
+    setError(null)
+    setLoading(true)
+    try {
+      const res = await authApi.google(credResponse.credential)
+      toast({
+        title: `Welcome, ${res.user.businessName}!`,
+        body: `Signed in with Google (${res.user.email})`,
+      })
+      loginSession(res.token, res.user)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google sign-in failed')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -255,6 +277,24 @@ export function Login() {
                 {signup ? 'Create business account' : 'Sign in'} {!loading && <ArrowRight className="size-4" />}
               </Button>
             </form>
+
+            <div className="my-5 flex items-center gap-3">
+              <div className="h-px flex-1 bg-line" />
+              <span className="text-micro uppercase tracking-wider text-subtle">or continue with</span>
+              <div className="h-px flex-1 bg-line" />
+            </div>
+
+            <div className="flex justify-center overflow-hidden rounded-control">
+              <GoogleLogin
+                onSuccess={(res) => void handleGoogleSuccess(res)}
+                onError={() => setError('Google Sign-In was cancelled or failed. Please try again.')}
+                theme="filled_black"
+                shape="rectangular"
+                size="large"
+                text="continue_with"
+                width="360"
+              />
+            </div>
           </div>
         </div>
 

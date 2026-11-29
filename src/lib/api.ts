@@ -141,7 +141,12 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 
   const res = await fetch(`${API_BASE}${path}`, { ...init, headers })
 
-  if (res.status === 401 && !path.startsWith('/api/auth/login') && !path.startsWith('/api/auth/register')) {
+  if (
+    res.status === 401 &&
+    !path.startsWith('/api/auth/login') &&
+    !path.startsWith('/api/auth/register') &&
+    !path.startsWith('/api/auth/google')
+  ) {
     clearStoredAuth()
     if (unauthorizedHandler) unauthorizedHandler()
     else window.location.hash = '#/login'
@@ -164,6 +169,11 @@ export const authApi = {
     apiFetch<{ token: string; user: AuthUser }>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(body),
+    }),
+  google: (credential: string) =>
+    apiFetch<{ token: string; user: AuthUser }>('/api/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({ credential }),
     }),
   me: () => apiFetch<{ user: AuthUser }>('/api/auth/me'),
 }
