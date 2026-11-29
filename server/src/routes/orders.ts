@@ -30,6 +30,7 @@ const createOrderSchema = z.object({
   status: z.string().optional(),
   courierName: z.string().optional(),
   courier: z.string().optional(),
+  consignmentId: z.string().optional(),
   trackingCode: z.string().optional(),
   orderDate: z.string().optional(),
 })
@@ -46,6 +47,7 @@ const updateOrderSchema = z.object({
   returnFee: z.coerce.number().nonnegative().optional(),
   courierName: z.string().optional(),
   courier: z.string().optional(),
+  consignmentId: z.string().nullable().optional(),
   trackingCode: z.string().nullable().optional(),
   customerName: z.string().optional(),
   customerPhone: z.string().nullable().optional(),
@@ -125,6 +127,7 @@ router.post('/', asyncHandler(async (req: AuthRequest, res: Response) => {
       productName,
       quantity: d.quantity,
       courier: normalizeCourierName(d.courierName || d.courier),
+      consignmentId: d.consignmentId?.trim() || null,
       trackingCode: d.trackingCode?.trim() || null,
       status: normalizeOrderStatus(d.status),
       codAmount: d.codAmount,
@@ -181,6 +184,7 @@ router.patch('/:id', asyncHandler(async (req: AuthRequest, res: Response) => {
       ...(d.courierName !== undefined || d.courier !== undefined
         ? { courier: normalizeCourierName(d.courierName || d.courier) }
         : {}),
+      ...(d.consignmentId !== undefined ? { consignmentId: d.consignmentId } : {}),
       ...(d.trackingCode !== undefined ? { trackingCode: d.trackingCode } : {}),
       ...(d.customerName !== undefined ? { customerName: d.customerName } : {}),
       ...(d.customerPhone !== undefined ? { customerPhone: d.customerPhone } : {}),
@@ -266,6 +270,7 @@ router.post('/import-csv', asyncHandler(async (req: AuthRequest, res: Response) 
         productName,
         quantity: item.quantity,
         courier: item.courier,
+        consignmentId: item.consignmentId,
         trackingCode: item.trackingCode,
         status: item.status,
         codAmount: item.codAmount,
@@ -278,6 +283,7 @@ router.post('/import-csv', asyncHandler(async (req: AuthRequest, res: Response) 
       update: {
         status: item.status,
         courier: item.courier,
+        ...(item.consignmentId ? { consignmentId: item.consignmentId } : {}),
         trackingCode: item.trackingCode,
         codAmount: item.codAmount,
         courierFee: item.courierFee,

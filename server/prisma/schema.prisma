@@ -12,17 +12,20 @@ datasource db {
 }
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  name         String
-  businessName String
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  passwordHash          String
+  name                  String
+  businessName          String
+  steadfastApiKey       String?
+  steadfastSecretKey    String?
+  steadfastWebhookToken String?   @unique
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
-  products     Product[]
-  orders       Order[]
-  expenses     Expense[]
+  products              Product[]
+  orders                Order[]
+  expenses              Expense[]
 }
 
 model Product {
@@ -58,6 +61,7 @@ model Order {
   productName   String
   quantity      Int      @default(1)
   courier       String   // "Steadfast" | "Pathao" | "RedX" | "Manual"
+  consignmentId String?
   trackingCode  String?
   status        String   @default("Pending") // "Pending" | "Delivered" | "Returned" | "Cancelled"
 
@@ -75,6 +79,7 @@ model Order {
   @@index([userId, orderDate])
   @@index([userId, sku])
   @@index([userId, status])
+  @@index([userId, consignmentId])
 }
 
 model Expense {

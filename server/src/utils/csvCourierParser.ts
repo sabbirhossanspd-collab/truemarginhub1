@@ -2,6 +2,7 @@ export type NormalizedOrderStatus = 'PENDING' | 'DELIVERED' | 'RETURNED' | 'CANC
 
 export interface MappedCourierOrder {
   orderNumber: string
+  consignmentId: string | null
   trackingCode: string | null
   customerName: string
   customerPhone: string | null
@@ -148,8 +149,11 @@ export function mapCourierRow(row: Record<string, unknown>, courierHint?: string
   ])
   if (!orderNumber) return null
 
+  const consignmentId =
+    pickField(row, ['consignmentId', 'consignment_id', 'cid']) || null
+
   const trackingCode =
-    pickField(row, ['trackingCode', 'tracking_code', 'consignment_id', 'parcel_id']) || null
+    pickField(row, ['trackingCode', 'tracking_code', 'parcel_id', 'consignment_id']) || null
 
   const customerName =
     pickField(row, ['customerName', 'customer_name', 'recipient_name', 'customer', 'name']) ||
@@ -215,6 +219,7 @@ export function mapCourierRow(row: Record<string, unknown>, courierHint?: string
 
   return {
     orderNumber,
+    consignmentId,
     trackingCode,
     customerName,
     customerPhone,

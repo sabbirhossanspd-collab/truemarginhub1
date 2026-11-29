@@ -8,6 +8,9 @@ CREATE TABLE "User" (
     "passwordHash" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "businessName" TEXT NOT NULL,
+    "steadfastApiKey" TEXT,
+    "steadfastSecretKey" TEXT,
+    "steadfastWebhookToken" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -42,6 +45,7 @@ CREATE TABLE "Order" (
     "productName" TEXT NOT NULL,
     "quantity" INTEGER NOT NULL DEFAULT 1,
     "courier" TEXT NOT NULL,
+    "consignmentId" TEXT,
     "trackingCode" TEXT,
     "status" TEXT NOT NULL DEFAULT 'Pending',
     "codAmount" DOUBLE PRECISION NOT NULL,
@@ -75,6 +79,9 @@ CREATE TABLE "Expense" (
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "User_steadfastWebhookToken_key" ON "User"("steadfastWebhookToken");
+
+-- CreateIndex
 CREATE INDEX "Product_userId_idx" ON "Product"("userId");
 
 -- CreateIndex
@@ -88,6 +95,9 @@ CREATE INDEX "Order_userId_sku_idx" ON "Order"("userId", "sku");
 
 -- CreateIndex
 CREATE INDEX "Order_userId_status_idx" ON "Order"("userId", "status");
+
+-- CreateIndex
+CREATE INDEX "Order_userId_consignmentId_idx" ON "Order"("userId", "consignmentId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Order_userId_orderNumber_key" ON "Order"("userId", "orderNumber");

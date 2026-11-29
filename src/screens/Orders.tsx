@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileSpreadsheet,
+  KeyRound,
+  Link2,
   Plus,
+  RefreshCw,
   Search,
   ShoppingBag,
   Truck,
@@ -15,11 +20,13 @@ import { PageHeader } from '../components/Shell'
 import { useApp } from '../store'
 import { fmtBDT } from '../data'
 import {
+  integrationsApi,
   ordersApi,
   productsApi,
   type BackendOrderStatus,
   type OrderRecord,
   type ProductRecord,
+  type SteadfastStatusResponse,
 } from '../lib/api'
 
 const STATUS_BADGE: Record<BackendOrderStatus, { color: string; label: string }> = {
@@ -54,10 +61,10 @@ function buildSampleCsv(courier: SampleCourier): string {
   }
 
   return [
-    'Invoice,Recipient Name,Phone,Address,SKU,Quantity,COD Amount,Delivery Charge,COD Fee,Return Charge,Status,Order Date',
-    `SFC-5001,Nusrat Jahan,01712438921,Dhanmondi Dhaka,SAR-TL-021,1,6510,70,65,0,Delivered,${today}`,
-    `SFC-5002,Mehedi Hasan,01722650418,Sonadanga Khulna,SAR-TL-021,1,6510,120,0,120,Returned,${yesterday}`,
-    `SFC-5003,Tanvir Hasan,01819207744,Agrabad Chattogram,AUD-NC-PRO,2,8220,110,82,0,Delivered,${today}`,
+    'Invoice,Consignment ID,Recipient Name,Phone,Address,SKU,Quantity,COD Amount,Delivery Charge,COD Fee,Return Charge,Status,Order Date',
+    `SFC-5001,9940121,Nusrat Jahan,01712438921,Dhanmondi Dhaka,SAR-TL-021,1,6510,70,65,0,Delivered,${today}`,
+    `SFC-5002,9940122,Mehedi Hasan,01722650418,Sonadanga Khulna,SAR-TL-021,1,6510,120,0,120,Returned,${yesterday}`,
+    `SFC-5003,9940123,Tanvir Hasan,01819207744,Agrabad Chattogram,AUD-NC-PRO,2,8220,110,82,0,Delivered,${today}`,
   ].join('\n')
 }
 
@@ -106,12 +113,28 @@ export function Orders() {
   const [importing, setImporting] = useState(false)
   const [importResult, setImportResult] = useState<{ imported: number; updated: number; skipped: number } | null>(null)
 
+  // Steadfast Connect & Sync
+  const [steadfastOpen, setSteadfastOpen] = useState(false)
+  const [steadfastStatus, setSteadfastStatus] = useState<SteadfastStatusResponse | null>(null)
+  const [sfApiKey, setSfApiKey] = useState('')
+  const [sfSecretKey, setSfSecretKey] = useState('')
+  const [sfSaving, setSfSaving] = useState(false)
+  const [sfBalance, setSfBalance] = useState<number | null>(null)
+  const [sfError, setSfError] = useState<string | null>(null)
+  const [sfCopied, setSfCopied] = useState(false)
+  const [syncingSteadfast, setSyncingSteadfast] = useState(false)
+
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [ordRes, prodRes] = await Promise.all([ordersApi.list(), productsApi.list()])
+      const [ordRes, prodRes, sfRes] = await Promise.all([
+        ordersApi.list(),
+        productsApi.list(),
+        integrationsApi.steadfast.getStatus().catch(() => null),
+      ])
       setOrders(ordRes.orders)
       setProducts(prodRes.products)
+      if (sfRes) setSteadfastStatus(sfRes)
     } catch (err) {
       toast({
         title: 'Failed to load orders',
@@ -131,7 +154,12 @@ export function Orders() {
     const term = searchQ.trim().toLowerCase()
     return orders.filter((o) => {
       if (statusFilter !== 'ALL' && o.status !== statusFilter) return false
-      if (term && !`${o.orderNumber} ${o.customerName} ${o.sku} ${o.productName} ${o.courier}`.toLowerCase().includes(term)) {
+      if (
+        term &&
+        !`${o.orderNumber} ${o.consignmentId ?? ''} ${o.customerName} ${o.sku} ${o.productName} ${o.courier}`
+          .toLowerCase()
+          .includes(term)
+      ) {
         return false
       }
       return true
@@ -234,6 +262,83 @@ export function Orders() {
     }
   }
 
+  const handleConnectSteadfast = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSfError(null)
+    if (!sfApiKey.trim() || !sfSecretKey.trim()) {
+      setSfError('Both API Key and Secret Key are required.')
+      return
+    }
+    setSfSaving(true)
+    try {
+      const res = await integrationsApi.steadfast.connect({
+        apiKey: sfApiKey.trim(),
+        secretKey: sfSecretKey.trim(),
+      })
+      setSfBalance(res.currentBalance)
+      setSteadfastStatus({
+        connected: res.connected,
+        maskedApiKey: res.maskedApiKey,
+        hasSecretKey: true,
+        webhookUrl: res.webhookUrl,
+      })
+      setSfSecretKey('')
+      toast({
+        title: 'Steadfast Connected',
+        body: `Verified live! Current balance: ${fmtBDT(res.currentBalance)}`,
+      })
+    } catch (err) {
+      setSfError(err instanceof Error ? err.message : 'Failed to verify Steadfast credentials')
+    } finally {
+      setSfSaving(false)
+    }
+  }
+
+  const handleSyncSteadfast = async () => {
+    if (!steadfastStatus?.connected) {
+      setSfError(null)
+      setSteadfastOpen(true)
+      toast({
+        title: 'Steadfast API not connected',
+        body: 'Enter your Packzy API Key & Secret Key to sync pending orders.',
+        tone: 'warning',
+      })
+      return
+    }
+    setSyncingSteadfast(true)
+    try {
+      const res = await integrationsApi.steadfast.sync()
+      await load()
+      toast({
+        title: 'Steadfast Sync Complete',
+        body:
+          res.updated > 0
+            ? `Checked ${res.checked} pending orders: ${res.deliveredUpdated} Delivered, ${res.returnedUpdated} Returned.`
+            : `Checked ${res.checked} pending orders — all up to date.`,
+      })
+    } catch (err) {
+      toast({
+        title: 'Steadfast sync failed',
+        body: err instanceof Error ? err.message : 'Unable to reach Steadfast API',
+        tone: 'warning',
+      })
+    } finally {
+      setSyncingSteadfast(false)
+    }
+  }
+
+  const handleCopyWebhook = async () => {
+    if (!steadfastStatus?.webhookUrl) return
+    try {
+      await navigator.clipboard.writeText(steadfastStatus.webhookUrl)
+      setSfCopied(true)
+      toast({ title: 'Webhook URL copied', body: 'Paste it into your Steadfast portal webhook settings.' })
+      setTimeout(() => setSfCopied(false), 2000)
+    } catch {
+      toast({ title: 'Copy failed', body: 'Select and copy the URL manually.', tone: 'warning' })
+    }
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -242,6 +347,22 @@ export function Orders() {
         meta={<Badge color="#7567F8">{orders.length} Orders</Badge>}
         actions={
           <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setSfError(null)
+                setSteadfastOpen(true)
+              }}
+            >
+              <Link2 className="size-4" />
+              <span>Steadfast Connect</span>
+              {steadfastStatus?.connected && (
+                <span className="ml-1 inline-block size-2 rounded-full bg-success" aria-label="Connected" />
+              )}
+            </Button>
+            <Button variant="secondary" loading={syncingSteadfast} onClick={handleSyncSteadfast}>
+              <RefreshCw className={cx('size-4', syncingSteadfast && 'animate-spin')} /> Sync Steadfast
+            </Button>
             <Button
               variant="secondary"
               onClick={() => {
@@ -371,7 +492,12 @@ export function Orders() {
                         </div>
                         <div className="font-mono text-micro text-subtle">{o.sku}</div>
                       </td>
-                      <td className="px-3 py-3.5 text-meta text-fg">{o.courier}</td>
+                      <td className="px-3 py-3.5">
+                        <div className="text-meta text-fg">{o.courier}</div>
+                        {o.consignmentId && (
+                          <div className="font-mono text-micro text-subtle">CID: {o.consignmentId}</div>
+                        )}
+                      </td>
                       <td className="px-3 py-3.5 text-right font-semibold tabular text-fg">{fmtBDT(o.codAmount)}</td>
                       <td className="px-3 py-3.5 text-right tabular text-danger">{fmtBDT(totalFees)}</td>
                       <td className="px-5 py-3.5 text-right">
@@ -639,6 +765,97 @@ export function Orders() {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Steadfast Direct API & Webhook Connect Modal */}
+      <Modal
+        open={steadfastOpen}
+        onClose={() => setSteadfastOpen(false)}
+        title="Steadfast Courier Direct API & Webhook"
+        description="Connect your Packzy / Steadfast merchant credentials to sync pending orders and receive instant delivery webhooks."
+        size="lg"
+      >
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-white/[0.02] p-3.5">
+            <div className="flex items-center gap-2.5">
+              <KeyRound className="size-4 text-primary-hi" />
+              <div>
+                <div className="text-meta font-semibold text-fg flex items-center gap-2">
+                  Connection Status
+                  <Badge color={steadfastStatus?.connected ? '#10B981' : '#94A3B8'}>
+                    {steadfastStatus?.connected ? 'Connected' : 'Not Connected'}
+                  </Badge>
+                </div>
+                {steadfastStatus?.maskedApiKey && (
+                  <div className="text-micro text-muted font-mono mt-0.5">
+                    Saved API Key: {steadfastStatus.maskedApiKey}
+                  </div>
+                )}
+              </div>
+            </div>
+            {sfBalance !== null && (
+              <div className="rounded-control border border-success/30 bg-success/10 px-3 py-1.5 text-right">
+                <div className="text-micro text-success font-medium">Current Balance</div>
+                <div className="text-body font-semibold tabular text-fg">{fmtBDT(sfBalance)}</div>
+              </div>
+            )}
+          </div>
+
+          <form onSubmit={handleConnectSteadfast} className="space-y-3">
+            {sfError && (
+              <div className="rounded-control border border-danger/40 bg-danger/10 px-3 py-2 text-meta text-danger">
+                {sfError}
+              </div>
+            )}
+            <div className="grid gap-3 sm:grid-cols-2">
+              <TextField
+                label="Steadfast Api-Key"
+                required
+                placeholder="Paste your Packzy Api-Key"
+                value={sfApiKey}
+                onChange={(e) => setSfApiKey(e.target.value)}
+              />
+              <TextField
+                label="Steadfast Secret-Key"
+                type="password"
+                required
+                placeholder={steadfastStatus?.hasSecretKey ? 'Enter Secret-Key to update' : 'Paste your Packzy Secret-Key'}
+                value={sfSecretKey}
+                onChange={(e) => setSfSecretKey(e.target.value)}
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <Button type="submit" variant="primary" loading={sfSaving}>
+                <CheckCircle2 className="size-4" /> Verify & Connect
+              </Button>
+            </div>
+          </form>
+
+          <div className="rounded-control border border-line bg-white/[0.02] p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-meta font-semibold text-fg">Real-time Webhook URL</div>
+              {steadfastStatus?.webhookUrl && (
+                <Button type="button" size="sm" variant="secondary" onClick={handleCopyWebhook}>
+                  {sfCopied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
+                  {sfCopied ? 'Copied' : 'Copy URL'}
+                </Button>
+              )}
+            </div>
+            <div className="rounded-control border border-line bg-bg px-3 py-2 font-mono text-[12px] text-fg break-all select-all">
+              {steadfastStatus?.webhookUrl || 'Click "Verify & Connect" above to generate your unique Steadfast Webhook URL.'}
+            </div>
+            <p className="text-micro text-muted">
+              Setup: Paste this URL into Steadfast Portal → Settings → Webhook to update Delivered/Returned status and courier fees automatically in real time.
+            </p>
+          </div>
+
+          <div className="flex justify-end pt-2 border-t border-line">
+            <Button type="button" variant="ghost" onClick={() => setSteadfastOpen(false)}>
+              Close
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   )

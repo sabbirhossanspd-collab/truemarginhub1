@@ -30,6 +30,7 @@ export interface OrderRecord {
   productName: string
   quantity: number
   courier: string
+  consignmentId: string | null
   trackingCode: string | null
   status: BackendOrderStatus
   codAmount: number
@@ -208,6 +209,7 @@ export const ordersApi = {
     returnFee?: number
     status: BackendOrderStatus
     courierName: string
+    consignmentId?: string
     orderDate?: string
   }) =>
     apiFetch<{ order: OrderRecord }>('/api/orders', {
@@ -237,6 +239,42 @@ export const expensesApi = {
     apiFetch<{ deleted: boolean; id: string }>(`/api/expenses/${id}`, {
       method: 'DELETE',
     }),
+}
+
+export interface SteadfastStatusResponse {
+  connected: boolean
+  maskedApiKey: string | null
+  hasSecretKey: boolean
+  webhookUrl: string | null
+}
+
+export interface SteadfastConnectResponse {
+  connected: boolean
+  currentBalance: number
+  maskedApiKey: string | null
+  webhookUrl: string | null
+}
+
+export interface SteadfastSyncResponse {
+  checked: number
+  updated: number
+  deliveredUpdated: number
+  returnedUpdated: number
+}
+
+export const integrationsApi = {
+  steadfast: {
+    getStatus: () => apiFetch<SteadfastStatusResponse>('/api/integrations/steadfast'),
+    connect: (body: { apiKey: string; secretKey: string }) =>
+      apiFetch<SteadfastConnectResponse>('/api/integrations/steadfast', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }),
+    sync: () =>
+      apiFetch<SteadfastSyncResponse>('/api/integrations/steadfast/sync', {
+        method: 'POST',
+      }),
+  },
 }
 
 export const financeApi = {
