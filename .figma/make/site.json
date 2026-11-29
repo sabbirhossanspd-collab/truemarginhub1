@@ -1,7 +1,8 @@
 {
-  "description": "Manage e-commerce revenue, orders, and courier performance in one AI-powered dashboard, helping online retailers improve margins and reduce delivery risk.",
+  "title": "TrueMarginHub — True Net Profit Calculator for F-Commerce",
+  "description": "Track real net profit in BDT across Steadfast, Pathao, RedX & Paperfly. Deduct COGS, packaging, courier & COD fees, return losses, and daily Meta ad spend automatically.",
   "robots": {
-    "index": false
+    "index": true
   },
   "accessibility": {
     "addBypassLinks": false,
