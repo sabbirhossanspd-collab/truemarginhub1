@@ -1364,7 +1364,20 @@ export function Landing() {
             ))}
           </div>
 
-          <p className="text-xs text-tm-subtle">&copy; 2026 TrueMarginHub. All rights reserved.</p>
+          <div className="flex items-center gap-4">
+            <a
+              href="https://www.facebook.com/profile.php?id=61595787252621"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="TrueMarginHub on Facebook"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-tm-border bg-tm-card text-[#94A3B8] hover:border-[#31C48D]/40 hover:text-[#31C48D] transition-colors"
+            >
+              <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12Z" />
+              </svg>
+            </a>
+            <p className="text-xs text-tm-subtle">&copy; 2026 TrueMarginHub. All rights reserved.</p>
+          </div>
         </div>
       </footer>
     </div>
