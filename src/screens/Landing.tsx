@@ -1362,6 +1362,13 @@ export function Landing() {
                 {link.label}
               </button>
             ))}
+            <button
+              type="button"
+              onClick={() => navigate('privacy')}
+              className="hover:text-tm-text transition-colors"
+            >
+              Privacy
+            </button>
           </div>
 
           <div className="flex items-center gap-4">

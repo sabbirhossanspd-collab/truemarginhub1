@@ -78,7 +78,9 @@ type Mode = 'Sign in' | 'Create account'
 export function Login() {
   const { loginSession, navigate, toast } = useApp()
   const [mode, setMode] = useState<Mode>(() =>
-    window.location.hash.includes('mode=signup') ? 'Create account' : 'Sign in',
+    window.location.hash.includes('mode=signup') || window.location.pathname === '/register'
+      ? 'Create account'
+      : 'Sign in',
   )
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)

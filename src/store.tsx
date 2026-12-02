@@ -12,10 +12,10 @@ import {
 } from './lib/api'
 
 export type Page = 'overview' | 'products' | 'orders' | 'expenses'
-export type Route = 'landing' | 'login' | Page
+export type Route = 'landing' | 'login' | 'privacy' | Page
 
-const allRoutes: Route[] = ['landing', 'login', 'overview', 'products', 'orders', 'expenses']
-const publicRoutes: Route[] = ['landing', 'login']
+const allRoutes: Route[] = ['landing', 'login', 'privacy', 'overview', 'products', 'orders', 'expenses']
+const publicRoutes: Route[] = ['landing', 'login', 'privacy']
 
 type Toast = { id: number; title: string; body?: string; tone?: 'success' | 'info' | 'warning' }
 
@@ -39,8 +39,14 @@ export const useApp = () => {
 
 const parseHash = (): Route => {
   const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0]
-  if (!raw) return 'landing'
-  return allRoutes.includes(raw as Route) ? (raw as Route) : 'landing'
+  if (raw) {
+    if (raw === 'register') return 'login'
+    return allRoutes.includes(raw as Route) ? (raw as Route) : 'landing'
+  }
+  const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase()
+  if (path === 'privacy') return 'privacy'
+  if (path === 'register' || path === 'login') return 'login'
+  return 'landing'
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -48,7 +54,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [route, setRoute] = useState<Route>(() => {
     const token = getStoredToken()
     const parsed = parseHash()
-    if (!token) return parsed === 'login' ? 'login' : 'landing'
+    if (!token) return publicRoutes.includes(parsed) ? parsed : 'landing'
     return parsed === 'login' || parsed === 'landing' ? 'overview' : parsed
   })
   const [range, setRange] = useState<RangeKey>('30D')

@@ -2,6 +2,7 @@ import { AppProvider, useApp } from './store'
 import { Shell } from './components/Shell'
 import { Landing } from './screens/Landing'
 import { Login } from './screens/Login'
+import { Privacy } from './screens/Privacy'
 import { Dashboard } from './screens/Dashboard'
 import { Products } from './screens/Products'
 import { Orders } from './screens/Orders'
@@ -12,6 +13,7 @@ function Router() {
 
   if (route === 'landing') return <Landing />
   if (route === 'login') return <Login />
+  if (route === 'privacy') return <Privacy />
 
   return (
     <Shell>
