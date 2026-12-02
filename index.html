@@ -12,19 +12,20 @@
     <title>TrueMarginHub — True Net Profit Calculator for F-Commerce</title>
     <meta
       name="description"
-      content="Calculate your true net profit in BDT for Bangladeshi F-Commerce & E-Commerce. Sync Steadfast, Pathao, RedX & Paperfly COD orders, COGS, return losses, and Meta ad spend in real time."
+      content="TrueMarginHub is Bangladesh's #1 F-Commerce & E-Commerce net profit calculator and courier reconciliation OS. Sync Steadfast, Pathao, RedX & Paperfly COD orders, COGS, return losses, and Meta ad spend in BDT."
     />
     <meta
       name="keywords"
-      content="TrueMarginHub, True Margin Hub, F-commerce profit calculator Bangladesh, Steadfast courier reconciliation, Pathao courier profit, RedX Paperfly COD tracker, e-commerce net margin calculator BDT, Meta ad spend COGS tracker"
+      content="TrueMarginHub, TrueMargin Hub, True Margin Hub, F-commerce profit calculator Bangladesh, Steadfast courier reconciliation, Pathao courier profit, RedX COD profit tracker, Paperfly reconciliation, e-commerce net margin calculator BDT, Meta ad spend COGS tracker"
     />
 
     <!-- Brand Icons & Web Manifest -->
+    <link rel="icon" href="/favicon.ico?v=3" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png?v=3" />
     <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png?v=3" />
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192x192.png?v=3" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
-    <link rel="shortcut icon" href="/favicon-48x48.png?v=3" />
+    <link rel="shortcut icon" href="/favicon.ico?v=3" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=3" />
     <link rel="manifest" href="/site.webmanifest" />
 
@@ -58,32 +59,62 @@
         "@context": "https://schema.org",
         "@graph": [
           {
-            "@type": "WebSite",
+            "@type": "Organization",
+            "@id": "https://www.truemarginhub.store/#organization",
             "name": "TrueMarginHub",
             "alternateName": ["TrueMargin Hub", "True Margin Hub"],
-            "url": "https://www.truemarginhub.store/"
-          },
-          {
-            "@type": "Organization",
-            "name": "TrueMarginHub",
             "url": "https://www.truemarginhub.store/",
-            "logo": "https://www.truemarginhub.store/icon-192x192.png?v=3",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "https://www.truemarginhub.store/icon-192x192.png?v=3",
+              "width": 192,
+              "height": 192
+            },
             "sameAs": [
               "https://www.facebook.com/profile.php?id=61595787252621"
             ]
           },
           {
+            "@type": "WebSite",
+            "@id": "https://www.truemarginhub.store/#website",
+            "url": "https://www.truemarginhub.store/",
+            "name": "TrueMarginHub",
+            "alternateName": ["TrueMargin Hub", "True Margin Hub"],
+            "publisher": {
+              "@id": "https://www.truemarginhub.store/#organization"
+            }
+          },
+          {
             "@type": "SoftwareApplication",
+            "@id": "https://www.truemarginhub.store/#webapp",
             "name": "TrueMarginHub",
             "applicationCategory": "BusinessApplication",
             "operatingSystem": "Web",
             "url": "https://www.truemarginhub.store/",
-            "description": "True Net Margin OS for Bangladeshi F-Commerce & E-Commerce sellers integrating Steadfast, Pathao, RedX & Paperfly courier reconciliation with COGS and Meta ad spend.",
-            "offers": {
-              "@type": "Offer",
-              "price": "0",
-              "priceCurrency": "BDT"
-            }
+            "publisher": {
+              "@id": "https://www.truemarginhub.store/#organization"
+            },
+            "description": "True Net Margin OS & Profit Calculator for Bangladeshi F-Commerce and E-Commerce sellers integrating Steadfast, Pathao, RedX & Paperfly courier reconciliation with COGS, return losses, and Meta ad spend in BDT.",
+            "offers": [
+              {
+                "@type": "Offer",
+                "name": "Beta Starter",
+                "price": "0",
+                "priceCurrency": "BDT"
+              },
+              {
+                "@type": "Offer",
+                "name": "Growth",
+                "price": "1490",
+                "priceCurrency": "BDT"
+              },
+              {
+                "@type": "Offer",
+                "name": "Scale",
+                "price": "2990",
+                "priceCurrency": "BDT"
+              }
+            ]
           },
           {
             "@type": "FAQPage",
@@ -106,10 +137,26 @@
               },
               {
                 "@type": "Question",
+                "name": "What if I don't have courier API keys yet?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "You can export your parcel report CSV directly from Steadfast, Pathao, RedX, or Paperfly and upload it to TrueMarginHub in one click with automatic duplicate protection."
+                }
+              },
+              {
+                "@type": "Question",
                 "name": "How is Return Loss calculated?",
                 "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "Returned orders are excluded from Gross Delivered Revenue while courier and return fees charged on returned parcels are summed separately as Return Loss and deducted from net profit."
+                  "text": "Returned orders are excluded from Gross Delivered Revenue while actual courier and return delivery fees charged on returned parcels are summed separately as Return Loss and deducted from net profit."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can I export my P&L and SKU profitability reports?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Reconciled orders, historical COGS snapshots, and SKU-wise profit summaries stay cleanly structured so you can review monthly performance anytime."
                 }
               }
             ]
@@ -121,8 +168,44 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="background:#0d111b;color:#f4f6fc;">
+    <div id="root">
+      <!-- Semantic pre-hydration shell so search engine HTML crawlers index TrueMarginHub content immediately -->
+      <div style="background:#0d111b;color:#f4f6fc;font-family:system-ui,-apple-system,sans-serif;max-width:960px;margin:0 auto;padding:48px 20px;line-height:1.6;">
+        <header>
+          <a href="https://www.truemarginhub.store/" style="color:#31c48d;font-weight:700;text-decoration:none;font-size:20px;">TrueMarginHub — Net Margin OS</a>
+          <nav aria-label="Primary" style="margin-top:12px;">
+            <a href="https://www.truemarginhub.store/#/login" style="color:#929db0;margin-right:16px;">Sign In</a>
+            <a href="https://www.truemarginhub.store/#/login?mode=signup" style="color:#929db0;margin-right:16px;">Start Free Beta</a>
+            <a href="https://www.truemarginhub.store/privacy" style="color:#929db0;">Privacy Policy</a>
+          </nav>
+        </header>
+        <main style="margin-top:32px;">
+          <h1>Revenue is Vanity. Know Your True Net Margin Every Day.</h1>
+          <p>
+            TrueMarginHub is the True Net Profit Calculator &amp; Courier Reconciliation OS built for Bangladeshi F-Commerce and E-Commerce sellers. Stop losing money to hidden COD fees, return losses, and unallocated Meta ad spend. Sync Steadfast, Pathao, RedX &amp; Paperfly in minutes and see your real net profit in BDT.
+          </p>
+          <h2>Why Sales Often Leave Sellers Broke</h2>
+          <p>
+            Track hidden return bleeding, reconcile Steadfast, Pathao, RedX, and Paperfly courier exports automatically, and identify unprofitable SKUs before scaling ad spend.
+          </p>
+          <h2>Core Features</h2>
+          <ul>
+            <li>True Margin Waterfall — Real-time daily, 7-day, and 30-day BDT net profit breakdown</li>
+            <li>4-Courier Direct API Sync, Live Webhooks &amp; 1-Click CSV Import (Steadfast, Pathao, RedX, Paperfly)</li>
+            <li>SKU-Wise Profit &amp; Loss Table with return percentage analysis</li>
+            <li>Daily Meta Ad Spend &amp; Fixed Expense Logger</li>
+            <li>Historical COGS Snapshot protection</li>
+          </ul>
+          <h2>Transparent BDT Pricing</h2>
+          <p>Beta Starter: ৳0/month (up to 300 orders) · Growth: ৳1,490/month (unlimited orders &amp; live courier sync) · Scale: ৳2,990/month.</p>
+        </main>
+        <footer style="margin-top:32px;color:#5f6b80;">
+          <p>Built in Dhaka, Bangladesh · TrueMarginHub &copy; 2026</p>
+          <a href="https://www.facebook.com/profile.php?id=61595787252621" rel="noopener noreferrer">TrueMarginHub on Facebook</a>
+        </footer>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

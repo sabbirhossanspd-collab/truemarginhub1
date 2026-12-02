@@ -66,6 +66,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     window.scrollTo({ top: 0 })
   }, [])
 
+  useEffect(() => {
+    const titles: Record<Route, string> = {
+      landing: 'TrueMarginHub — True Net Profit Calculator for F-Commerce',
+      login: 'Sign In — TrueMarginHub',
+      privacy: 'Privacy Policy — TrueMarginHub',
+      overview: 'Dashboard — TrueMarginHub',
+      products: 'Products & COGS — TrueMarginHub',
+      orders: 'Orders & Couriers — TrueMarginHub',
+      expenses: 'Ad Spend & Expenses — TrueMarginHub',
+    }
+    document.title = titles[route]
+  }, [route])
+
   const loginSession = useCallback(
     (token: string, nextUser: AuthUser) => {
       setStoredAuth(token, nextUser)

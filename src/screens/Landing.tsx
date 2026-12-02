@@ -216,14 +216,17 @@ export function Landing() {
           {/* Desktop Navigation Links */}
           <nav className="hidden md:flex items-center gap-7 text-sm font-medium text-tm-muted">
             {NAV_LINKS.map((link) => (
-              <button
+              <a
                 key={link.id}
-                type="button"
-                onClick={() => scrollToSection(link.id)}
+                href={`#${link.id}`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  scrollToSection(link.id)
+                }}
                 className="hover:text-tm-text transition-colors"
               >
                 {link.label}
-              </button>
+              </a>
             ))}
           </nav>
 
@@ -1353,22 +1356,28 @@ export function Landing() {
 
           <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-tm-muted">
             {NAV_LINKS.map((link) => (
-              <button
+              <a
                 key={link.id}
-                type="button"
-                onClick={() => scrollToSection(link.id)}
+                href={`#${link.id}`}
+                onClick={(e) => {
+                  e.preventDefault()
+                  scrollToSection(link.id)
+                }}
                 className="hover:text-tm-text transition-colors"
               >
                 {link.label}
-              </button>
+              </a>
             ))}
-            <button
-              type="button"
-              onClick={() => navigate('privacy')}
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault()
+                navigate('privacy')
+              }}
               className="hover:text-tm-text transition-colors"
             >
               Privacy
-            </button>
+            </a>
           </div>
 
           <div className="flex items-center gap-4">
