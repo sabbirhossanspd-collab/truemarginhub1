@@ -3,6 +3,10 @@ export interface AuthUser {
   email: string
   name: string
   businessName: string
+  role?: string
+  plan?: string
+  status?: string
+  isAdmin?: boolean
   createdAt?: string
 }
 
@@ -325,4 +329,137 @@ export const integrationsApi = {
 export const financeApi = {
   getTrueMargin: (range: 'today' | '7d' | '30d') =>
     apiFetch<TrueMarginResponse>(`/api/finance/true-margin?range=${range}`),
+}
+
+export interface SystemSettingsRecord {
+  id?: string
+  announcementText: string
+  announcementEnabled: boolean
+  defaultUsdBdtRate: number
+  defaultCodFeePct: number
+  updatedAt?: string
+}
+
+export interface AdminOverviewResponse {
+  kpis: {
+    totalUsers: number
+    newUsersLast7d: number
+    totalCsvUploads: number
+    activeCourierConnections: number
+  }
+  recentUsers: {
+    id: string
+    name: string
+    email: string
+    businessName: string
+    authProvider: 'Google' | 'Email' | 'Google + Email'
+    plan: string
+    status: string
+    createdAt: string
+  }[]
+  recentActivity: {
+    id: string
+    userEmail: string
+    businessName: string
+    source: string
+    courier: string
+    rowCount: number
+    updatedCount: number
+    status: string
+    errorMessage: string | null
+    createdAt: string
+  }[]
+}
+
+export interface AdminUserItem {
+  id: string
+  name: string
+  email: string
+  businessName: string
+  role: 'user' | 'admin'
+  plan: 'free' | 'beta' | 'pro'
+  status: 'active' | 'suspended'
+  authProvider: 'Google' | 'Email' | 'Google + Email'
+  createdAt: string
+  lastLoginAt: string | null
+  usage: {
+    orders: number
+    csvUploads: number
+    apiSyncs: number
+    connectedCouriers: number
+  }
+}
+
+export interface AdminUsersResponse {
+  users: AdminUserItem[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+export interface AdminLogItem {
+  id: string
+  userId: string
+  userEmail: string
+  businessName: string
+  source: 'CSV_UPLOAD' | 'API_SYNC' | string
+  courier: string
+  rowCount: number
+  updatedCount: number
+  status: 'SUCCESS' | 'FAILED' | string
+  errorMessage: string | null
+  createdAt: string
+}
+
+export interface AdminLogsResponse {
+  logs: AdminLogItem[]
+  total: number
+  page: number
+  limit: number
+  totalPages: number
+}
+
+export const settingsApi = {
+  getPublic: () => apiFetch<SystemSettingsRecord>('/api/settings/public'),
+}
+
+export const adminApi = {
+  getOverview: () => apiFetch<AdminOverviewResponse>('/api/admin/overview'),
+  getUsers: (params?: { search?: string; plan?: string; status?: string; page?: number; limit?: number }) => {
+    const qs = new URLSearchParams()
+    if (params?.search) qs.set('search', params.search)
+    if (params?.plan && params.plan !== 'all') qs.set('plan', params.plan)
+    if (params?.status && params.status !== 'all') qs.set('status', params.status)
+    if (params?.page) qs.set('page', String(params.page))
+    if (params?.limit) qs.set('limit', String(params.limit))
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return apiFetch<AdminUsersResponse>(`/api/admin/users${suffix}`)
+  },
+  updateUser: (id: string, body: Partial<{ plan: 'free' | 'beta' | 'pro'; status: 'active' | 'suspended'; role: 'user' | 'admin' }>) =>
+    apiFetch<{ user: AdminUserItem }>(`/api/admin/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  getLogs: (params?: { source?: string; status?: string; search?: string; page?: number; limit?: number }) => {
+    const qs = new URLSearchParams()
+    if (params?.source && params.source !== 'ALL') qs.set('source', params.source)
+    if (params?.status && params.status !== 'ALL') qs.set('status', params.status)
+    if (params?.search) qs.set('search', params.search)
+    if (params?.page) qs.set('page', String(params.page))
+    if (params?.limit) qs.set('limit', String(params.limit))
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return apiFetch<AdminLogsResponse>(`/api/admin/logs${suffix}`)
+  },
+  getSettings: () => apiFetch<{ settings: SystemSettingsRecord }>('/api/admin/settings'),
+  updateSettings: (body: {
+    announcementText: string
+    announcementEnabled: boolean
+    defaultUsdBdtRate: number
+    defaultCodFeePct: number
+  }) =>
+    apiFetch<{ settings: SystemSettingsRecord }>('/api/admin/settings', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
 }

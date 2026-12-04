@@ -1,19 +1,23 @@
-import { AppProvider, useApp } from './store'
+import { AppProvider, isAdminRoute, useApp } from './store'
 import { Shell } from './components/Shell'
 import { Landing } from './screens/Landing'
 import { Login } from './screens/Login'
 import { Privacy } from './screens/Privacy'
+import { Admin } from './screens/Admin'
 import { Dashboard } from './screens/Dashboard'
 import { Products } from './screens/Products'
 import { Orders } from './screens/Orders'
 import { Expenses } from './screens/Expenses'
 
 function Router() {
-  const { route } = useApp()
+  const { route, user } = useApp()
 
   if (route === 'landing') return <Landing />
   if (route === 'login') return <Login />
   if (route === 'privacy') return <Privacy />
+  if (isAdminRoute(route)) {
+    return user?.isAdmin ? <Admin /> : <Landing />
+  }
 
   return (
     <Shell>

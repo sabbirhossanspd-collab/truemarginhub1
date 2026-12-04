@@ -8,9 +8,11 @@ import {
   LayoutGrid,
   LifeBuoy,
   LogOut,
+  Megaphone,
   Menu,
   Package,
   Search,
+  Shield,
   ShoppingBag,
   Wallet,
   X,
@@ -35,7 +37,7 @@ export const navGroups: NavGroupItem[] = [
 
 /* ---------------- Sidebar ---------------- */
 function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void }) {
-  const { route, navigate } = useApp()
+  const { route, navigate, user } = useApp()
   const label = rail ? 'hidden xl:inline' : ''
 
   return (
@@ -78,6 +80,28 @@ function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
             </button>
           )
         })}
+
+        {user?.isAdmin && (
+          <div className="pt-4">
+            <div className={cx('px-3 pb-2 text-micro font-medium tracking-[0.08em] text-subtle uppercase', label, rail && 'xl:block')}>
+              Administration
+            </div>
+            <button
+              onClick={() => {
+                navigate('admin')
+                onNavigate?.()
+              }}
+              title="Admin Console"
+              className={cx(
+                'group relative flex h-10 w-full items-center gap-3 rounded-control text-body font-medium transition-all duration-150 text-muted hover:bg-white/[0.04] hover:text-fg',
+                rail ? 'justify-center xl:justify-start xl:px-3' : 'px-3',
+              )}
+            >
+              <Shield className="size-[18px] shrink-0 text-primary-hi" strokeWidth={1.75} />
+              <span className={cx('flex-1 truncate text-left', label)}>Admin Console</span>
+            </button>
+          </div>
+        )}
       </nav>
 
       <div className={cx('m-3 rounded-card border border-line bg-surface p-3.5', rail && 'hidden xl:block')}>
@@ -308,7 +332,7 @@ function HelpMenu() {
 }
 
 function ProfileMenu() {
-  const { user, logout } = useApp()
+  const { user, logout, navigate } = useApp()
   const displayName = user?.name || 'Seller'
   const displayEmail = user?.email || ''
 
@@ -332,6 +356,17 @@ function ProfileMenu() {
             </div>
           </div>
           <MenuDivider />
+          {user?.isAdmin && (
+            <MenuItem
+              icon={<Shield className="size-4 text-primary-hi" />}
+              onClick={() => {
+                close()
+                navigate('admin')
+              }}
+            >
+              Admin Console
+            </MenuItem>
+          )}
           <MenuItem
             icon={<LogOut className="size-4" />}
             danger
@@ -416,7 +451,7 @@ function PageSkeleton() {
 }
 
 export function Shell({ children }: { children: ReactNode }) {
-  const { route } = useApp()
+  const { route, systemSettings } = useApp()
   const [drawer, setDrawer] = useState(false)
   const [loading, setLoading] = useState(true)
 
@@ -444,6 +479,12 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       )}
       <div className="relative flex min-w-0 flex-1 flex-col">
+        {systemSettings.announcementEnabled && systemSettings.announcementText && (
+          <div className="flex items-center justify-center gap-2 border-b border-primary/25 bg-primary/12 px-4 py-2 text-center text-meta text-fg">
+            <Megaphone className="size-3.5 shrink-0 text-primary-hi" />
+            <span>{systemSettings.announcementText}</span>
+          </div>
+        )}
         <Topbar onMenu={() => setDrawer(true)} />
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-24 sm:px-6 md:pb-10 lg:px-8 lg:pt-8">
           {loading ? <PageSkeleton /> : <div className="animate-rise">{children}</div>}

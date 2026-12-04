@@ -18,6 +18,10 @@ model User {
   googleId              String?   @unique
   name                  String
   businessName          String
+  role                  String    @default("user")   // "user" | "admin"
+  plan                  String    @default("free")   // "free" | "beta" | "pro"
+  status                String    @default("active") // "active" | "suspended"
+  lastLoginAt           DateTime?
   steadfastApiKey       String?
   steadfastSecretKey    String?
   steadfastWebhookToken String?   @unique
@@ -28,6 +32,7 @@ model User {
   orders                Order[]
   expenses              Expense[]
   courierIntegrations   CourierIntegration[]
+  syncLogs              CourierSyncLog[]
 }
 
 model Product {
@@ -113,4 +118,29 @@ model CourierIntegration {
 
   @@unique([userId, provider])
   @@index([userId])
+}
+
+model CourierSyncLog {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  source       String   // "CSV_UPLOAD" | "API_SYNC"
+  courier      String   // "Steadfast" | "Pathao" | "RedX" | "Paperfly" | "Auto"
+  rowCount     Int      @default(0)
+  updatedCount Int      @default(0)
+  status       String   // "SUCCESS" | "FAILED"
+  errorMessage String?
+  createdAt    DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+model SystemSetting {
+  id                  String   @id @default("global")
+  announcementText    String   @default("")
+  announcementEnabled Boolean  @default(false)
+  defaultUsdBdtRate   Float    @default(126.5)
+  defaultCodFeePct    Float    @default(1.0)
+  updatedAt           DateTime @updatedAt
 }

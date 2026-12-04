@@ -9,6 +9,8 @@ import expenseRoutes from './routes/expenses.js'
 import financeRoutes from './routes/finance.js'
 import integrationRoutes from './routes/integrations.js'
 import webhookRoutes from './routes/webhooks.js'
+import settingsRoutes from './routes/settings.js'
+import adminRoutes from './routes/admin.js'
 
 dotenv.config()
 
@@ -103,6 +105,8 @@ app.use('/api/expenses', expenseRoutes)
 app.use('/api/finance', financeRoutes)
 app.use('/api/integrations', integrationRoutes)
 app.use('/api/webhooks', webhookRoutes)
+app.use('/api/settings', settingsRoutes)
+app.use('/api/admin', adminRoutes)
 
 // Global error fallback
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

@@ -6,8 +6,32 @@ import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'
 import { asyncHandler } from '../lib/asyncHandler.js'
 import { authMiddleware, AuthRequest, getJwtSecret } from '../middleware/auth.js'
+import { getAdminEmail, isUserAdmin } from '../middleware/admin.js'
 
 const router = Router()
+
+function serializeAuthUser(user: {
+  id: string
+  email: string
+  name: string
+  businessName: string
+  role: string
+  plan: string
+  status: string
+  createdAt: Date
+}) {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    businessName: user.businessName,
+    role: user.role,
+    plan: user.plan,
+    status: user.status,
+    isAdmin: isUserAdmin(user),
+    createdAt: user.createdAt,
+  }
+}
 
 const DEFAULT_GOOGLE_CLIENT_ID = '1039761620458-ug558ojnpksuvosfj21m72o6445roumr.apps.googleusercontent.com'
 const getGoogleClientId = () => (process.env.GOOGLE_CLIENT_ID || DEFAULT_GOOGLE_CLIENT_ID).trim()
@@ -49,13 +73,30 @@ router.post('/register', asyncHandler(async (req: Request, res: Response) => {
   }
 
   const passwordHash = await bcrypt.hash(password, 10)
+  const isInitialAdmin = email === getAdminEmail()
   const user = await prisma.user.create({
-    data: { email, passwordHash, name, businessName },
-    select: { id: true, email: true, name: true, businessName: true, createdAt: true },
+    data: {
+      email,
+      passwordHash,
+      name,
+      businessName,
+      role: isInitialAdmin ? 'admin' : 'user',
+      lastLoginAt: new Date(),
+    },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      businessName: true,
+      role: true,
+      plan: true,
+      status: true,
+      createdAt: true,
+    },
   })
 
   const token = signToken(user.id)
-  res.status(201).json({ token, user })
+  res.status(201).json({ token, user: serializeAuthUser(user) })
 }))
 
 // POST /api/auth/login
@@ -84,16 +125,30 @@ router.post('/login', asyncHandler(async (req: Request, res: Response) => {
     return
   }
 
-  const token = signToken(user.id)
+  if (user.status === 'suspended') {
+    res.status(403).json({ error: 'Your account has been suspended. Please contact support.' })
+    return
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: { lastLoginAt: new Date() },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      businessName: true,
+      role: true,
+      plan: true,
+      status: true,
+      createdAt: true,
+    },
+  })
+
+  const token = signToken(updated.id)
   res.json({
     token,
-    user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      businessName: user.businessName,
-      createdAt: user.createdAt,
-    },
+    user: serializeAuthUser(updated),
   })
 }))
 
@@ -140,25 +195,28 @@ router.post('/google', asyncHandler(async (req: Request, res: Response) => {
         passwordHash: null,
         name: displayName,
         businessName: defaultBusinessName,
+        role: email === getAdminEmail() ? 'admin' : 'user',
+        lastLoginAt: new Date(),
       },
     })
-  } else if (!user.googleId) {
+  } else {
+    if (user.status === 'suspended') {
+      res.status(403).json({ error: 'Your account has been suspended. Please contact support.' })
+      return
+    }
     user = await prisma.user.update({
       where: { id: user.id },
-      data: { googleId },
+      data: {
+        ...(!user.googleId ? { googleId } : {}),
+        lastLoginAt: new Date(),
+      },
     })
   }
 
   const token = signToken(user.id)
   res.json({
     token,
-    user: {
-      id: user.id,
-      email: user.email,
-      name: user.name,
-      businessName: user.businessName,
-      createdAt: user.createdAt,
-    },
+    user: serializeAuthUser(user),
   })
 }))
 
@@ -166,13 +224,26 @@ router.post('/google', asyncHandler(async (req: Request, res: Response) => {
 router.get('/me', authMiddleware, asyncHandler(async (req: AuthRequest, res: Response) => {
   const user = await prisma.user.findUnique({
     where: { id: req.userId },
-    select: { id: true, email: true, name: true, businessName: true, createdAt: true },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      businessName: true,
+      role: true,
+      plan: true,
+      status: true,
+      createdAt: true,
+    },
   })
   if (!user) {
     res.status(404).json({ error: 'User not found' })
     return
   }
-  res.json({ user })
+  if (user.status === 'suspended') {
+    res.status(403).json({ error: 'Your account has been suspended.' })
+    return
+  }
+  res.json({ user: serializeAuthUser(user) })
 }))
 
 export default router

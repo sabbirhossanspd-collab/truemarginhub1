@@ -9,6 +9,10 @@ CREATE TABLE "User" (
     "googleId" TEXT,
     "name" TEXT NOT NULL,
     "businessName" TEXT NOT NULL,
+    "role" TEXT NOT NULL DEFAULT 'user',
+    "plan" TEXT NOT NULL DEFAULT 'free',
+    "status" TEXT NOT NULL DEFAULT 'active',
+    "lastLoginAt" TIMESTAMP(3),
     "steadfastApiKey" TEXT,
     "steadfastSecretKey" TEXT,
     "steadfastWebhookToken" TEXT,
@@ -151,3 +155,34 @@ ALTER TABLE "Order" ADD CONSTRAINT "Order_productId_fkey" FOREIGN KEY ("productI
 
 -- AddForeignKey
 ALTER TABLE "Expense" ADD CONSTRAINT "Expense_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- CreateTable
+CREATE TABLE "CourierSyncLog" (
+    "id" TEXT NOT NULL,
+    "userId" TEXT NOT NULL,
+    "source" TEXT NOT NULL,
+    "courier" TEXT NOT NULL,
+    "rowCount" INTEGER NOT NULL DEFAULT 0,
+    "updatedCount" INTEGER NOT NULL DEFAULT 0,
+    "status" TEXT NOT NULL,
+    "errorMessage" TEXT,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "CourierSyncLog_pkey" PRIMARY KEY ("id")
+);
+
+CREATE INDEX "CourierSyncLog_userId_createdAt_idx" ON "CourierSyncLog"("userId", "createdAt");
+CREATE INDEX "CourierSyncLog_createdAt_idx" ON "CourierSyncLog"("createdAt");
+ALTER TABLE "CourierSyncLog" ADD CONSTRAINT "CourierSyncLog_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- CreateTable
+CREATE TABLE "SystemSetting" (
+    "id" TEXT NOT NULL DEFAULT 'global',
+    "announcementText" TEXT NOT NULL DEFAULT '',
+    "announcementEnabled" BOOLEAN NOT NULL DEFAULT false,
+    "defaultUsdBdtRate" DOUBLE PRECISION NOT NULL DEFAULT 126.5,
+    "defaultCodFeePct" DOUBLE PRECISION NOT NULL DEFAULT 1.0,
+    "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "SystemSetting_pkey" PRIMARY KEY ("id")
+);

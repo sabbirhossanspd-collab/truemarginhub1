@@ -8,14 +8,39 @@ import {
   getStoredUser,
   registerUnauthorizedHandler,
   setStoredAuth,
+  settingsApi,
   type AuthUser,
+  type SystemSettingsRecord,
 } from './lib/api'
 
 export type Page = 'overview' | 'products' | 'orders' | 'expenses'
-export type Route = 'landing' | 'login' | 'privacy' | Page
+export type AdminRoute = 'admin' | 'admin/users' | 'admin/logs' | 'admin/settings'
+export type Route = 'landing' | 'login' | 'privacy' | Page | AdminRoute
 
-const allRoutes: Route[] = ['landing', 'login', 'privacy', 'overview', 'products', 'orders', 'expenses']
+const allRoutes: Route[] = [
+  'landing',
+  'login',
+  'privacy',
+  'overview',
+  'products',
+  'orders',
+  'expenses',
+  'admin',
+  'admin/users',
+  'admin/logs',
+  'admin/settings',
+]
 const publicRoutes: Route[] = ['landing', 'login', 'privacy']
+
+export const isAdminRoute = (r: Route): r is AdminRoute =>
+  r === 'admin' || r === 'admin/users' || r === 'admin/logs' || r === 'admin/settings'
+
+const DEFAULT_SETTINGS: SystemSettingsRecord = {
+  announcementText: '',
+  announcementEnabled: false,
+  defaultUsdBdtRate: 126.5,
+  defaultCodFeePct: 1.0,
+}
 
 type Toast = { id: number; title: string; body?: string; tone?: 'success' | 'info' | 'warning' }
 
@@ -28,6 +53,8 @@ interface Ctx {
   loginSession: (token: string, user: AuthUser) => void
   logout: () => void
   toast: (t: Omit<Toast, 'id'>) => void
+  systemSettings: SystemSettingsRecord
+  refreshSystemSettings: () => Promise<void>
 }
 
 const AppCtx = createContext<Ctx | null>(null)
@@ -38,7 +65,7 @@ export const useApp = () => {
 }
 
 const parseHash = (): Route => {
-  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0]
+  const raw = window.location.hash.replace(/^#\/?/, '').split('?')[0].replace(/\/+$/, '')
   if (raw) {
     if (raw === 'register') return 'login'
     return allRoutes.includes(raw as Route) ? (raw as Route) : 'landing'
@@ -46,6 +73,7 @@ const parseHash = (): Route => {
   const path = window.location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase()
   if (path === 'privacy') return 'privacy'
   if (path === 'register' || path === 'login') return 'login'
+  if (allRoutes.includes(path as Route)) return path as Route
   return 'landing'
 }
 
@@ -59,6 +87,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   })
   const [range, setRange] = useState<RangeKey>('30D')
   const [toasts, setToasts] = useState<Toast[]>([])
+  const [systemSettings, setSystemSettings] = useState<SystemSettingsRecord>(DEFAULT_SETTINGS)
+
+  const refreshSystemSettings = useCallback(async () => {
+    try {
+      const s = await settingsApi.getPublic()
+      setSystemSettings(s)
+    } catch {
+      // Keep default presets if settings endpoint is unavailable
+    }
+  }, [])
 
   const navigate = useCallback((r: Route, query?: string) => {
     setRoute(r)
@@ -75,6 +113,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       products: 'Products & COGS — TrueMarginHub',
       orders: 'Orders & Couriers — TrueMarginHub',
       expenses: 'Ad Spend & Expenses — TrueMarginHub',
+      admin: 'Admin Overview — TrueMarginHub',
+      'admin/users': 'User Management — TrueMarginHub Admin',
+      'admin/logs': 'Uploads & API Logs — TrueMarginHub Admin',
+      'admin/settings': 'System Settings — TrueMarginHub Admin',
     }
     document.title = titles[route]
   }, [route])
@@ -102,8 +144,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  // Validate persisted token on mount
+  // Validate persisted token & load public settings on mount
   useEffect(() => {
+    void refreshSystemSettings()
+
     const token = getStoredToken()
     if (!token) {
       if (!publicRoutes.includes(route)) navigate('landing')
@@ -114,6 +158,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       .then((res) => {
         setUser(res.user)
         setStoredAuth(token, res.user)
+        if (isAdminRoute(route) && !res.user.isAdmin) {
+          navigate('landing')
+        }
       })
       .catch(() => {
         clearStoredAuth()
@@ -122,10 +169,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
       })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Enforce client-side admin guard whenever route or user changes
+  useEffect(() => {
+    if (isAdminRoute(route) && user && !user.isAdmin) {
+      navigate('landing')
+    }
+  }, [route, user, navigate])
+
   useEffect(() => {
     const onHash = () => {
       const next = parseHash()
       if (!getStoredToken() && !publicRoutes.includes(next)) {
+        setRoute('landing')
+        window.location.hash = '#/'
+        return
+      }
+      if (isAdminRoute(next) && !getStoredUser()?.isAdmin) {
         setRoute('landing')
         window.location.hash = '#/'
         return
@@ -152,8 +211,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       loginSession,
       logout,
       toast,
+      systemSettings,
+      refreshSystemSettings,
     }),
-    [route, navigate, range, user, loginSession, logout, toast],
+    [route, navigate, range, user, loginSession, logout, toast, systemSettings, refreshSystemSettings],
   )
 
   return (

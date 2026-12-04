@@ -119,7 +119,7 @@ function CheckIcon() {
 }
 
 export function Landing() {
-  const { navigate } = useApp()
+  const { navigate, systemSettings } = useApp()
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [heroRange, setHeroRange] = useState<HeroRangeKey>('30d')
@@ -160,7 +160,8 @@ export function Landing() {
   const deliveredOrders = Math.max(0, safeOrders - returnedOrders)
   const grossRevenue = deliveredOrders * safePrice
   const totalCogs = deliveredOrders * safeCogs
-  const codFee = Math.round(grossRevenue * 0.01) // 1% standard COD fee
+  const codFeePct = Number.isFinite(systemSettings.defaultCodFeePct) ? systemSettings.defaultCodFeePct : 1
+  const codFee = Math.round(grossRevenue * (codFeePct / 100))
   const courierFees = deliveredOrders * safeDeliveryFee + codFee
   const returnLoss = returnedOrders * safeDeliveryFee
   const totalCosts = totalCogs + safeAdSpend + courierFees + returnLoss
@@ -200,6 +201,12 @@ export function Landing() {
     <div className="min-h-screen bg-tm-bg text-tm-text font-sans antialiased selection:bg-tm-primary/30 selection:text-tm-text overflow-x-hidden">
       {/* Ambient Top Background Glow */}
       <div className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(ellipse_65%_50%_at_50%_-10%,rgba(117,103,248,0.18),transparent_70%)]" />
+
+      {systemSettings.announcementEnabled && systemSettings.announcementText && (
+        <div className="border-b border-tm-primary/30 bg-tm-primary/15 px-4 py-2 text-center text-xs font-medium text-tm-text">
+          {systemSettings.announcementText}
+        </div>
+      )}
 
       {/* ==================== 1. STICKY NAVBAR ==================== */}
       <header className="sticky top-0 z-40 border-b border-tm-border/80 bg-tm-bg/85 backdrop-blur-md">
@@ -875,7 +882,7 @@ export function Landing() {
                       <span className="font-mono text-tm-text tabular-nums">{formatBDT(-safeAdSpend)}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-tm-muted">Courier &amp; 1% COD Fees</span>
+                      <span className="text-tm-muted">Courier &amp; {codFeePct}% COD Fees</span>
                       <span className="font-mono text-tm-warning tabular-nums">{formatBDT(-courierFees)}</span>
                     </div>
                     <div className="flex items-center justify-between rounded-lg border border-tm-danger/30 bg-tm-danger/10 px-3 py-2">

@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'
 import { asyncHandler } from '../lib/asyncHandler.js'
 import { authMiddleware, AuthRequest } from '../middleware/auth.js'
+import { recordCourierSyncLog } from '../utils/syncLogger.js'
 import {
   mapCourierRow,
   normalizeCourierName,
@@ -236,6 +237,15 @@ router.post('/import-csv', asyncHandler(async (req: AuthRequest, res: Response) 
   const skipped = rawRows.length - mapped.length
 
   if (mapped.length === 0) {
+    await recordCourierSyncLog({
+      userId,
+      source: 'CSV_UPLOAD',
+      courier: courier || 'Auto',
+      rowCount: rawRows.length,
+      updatedCount: 0,
+      status: 'FAILED',
+      errorMessage: 'No valid orders found in CSV/rows payload',
+    })
     res.status(400).json({ error: 'No valid orders found in CSV/rows payload' })
     return
   }
@@ -295,6 +305,15 @@ router.post('/import-csv', asyncHandler(async (req: AuthRequest, res: Response) 
   })
 
   const orders = await prisma.$transaction(upserts)
+
+  await recordCourierSyncLog({
+    userId,
+    source: 'CSV_UPLOAD',
+    courier: courier || orders[0]?.courier || 'Auto',
+    rowCount: upserts.length,
+    updatedCount: updatedCount,
+    status: 'SUCCESS',
+  })
 
   res.json({
     imported: createdCount,

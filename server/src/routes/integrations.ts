@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { prisma } from '../lib/prisma.js'
 import { asyncHandler } from '../lib/asyncHandler.js'
 import { authMiddleware, AuthRequest } from '../middleware/auth.js'
+import { recordCourierSyncLog } from '../utils/syncLogger.js'
 import {
   COURIER_PROVIDERS,
   CourierApiError,
@@ -219,6 +220,15 @@ router.post(
         }),
       )
     }
+
+    await recordCourierSyncLog({
+      userId,
+      source: 'API_SYNC',
+      courier: 'Steadfast',
+      rowCount: pendingOrders.length,
+      updatedCount: updated,
+      status: 'SUCCESS',
+    })
 
     res.json({
       checked: pendingOrders.length,
@@ -456,6 +466,15 @@ router.post(
         }),
       )
     }
+
+    await recordCourierSyncLog({
+      userId,
+      source: 'API_SYNC',
+      courier: courierName,
+      rowCount: pendingOrders.length,
+      updatedCount: updated,
+      status: 'SUCCESS',
+    })
 
     res.json({
       provider,
