@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   FileSpreadsheet,
+  Globe,
   LayoutGrid,
   Link2,
   LogOut,
@@ -21,6 +22,7 @@ import {
 import { Badge, Button, Card, CardHeader, EmptyState, Logo, MetricCard, Skeleton, TextField, cx } from '../components/ui'
 import { Modal } from '../components/overlay'
 import { useApp, type AdminRoute } from '../store'
+import { isValidGa4Id, isValidMetaPixelId } from '../lib/tracking'
 import {
   adminApi,
   type AdminLogsResponse,
@@ -84,6 +86,14 @@ export function Admin() {
   const [announcementEnabled, setAnnouncementEnabled] = useState(false)
   const [defaultUsdBdtRate, setDefaultUsdBdtRate] = useState('126.5')
   const [defaultCodFeePct, setDefaultCodFeePct] = useState('1')
+  const [seoTitle, setSeoTitle] = useState('TrueMarginHub — True Net Profit Calculator for F-Commerce')
+  const [seoDescription, setSeoDescription] = useState('')
+  const [ogImageUrl, setOgImageUrl] = useState('https://www.truemarginhub.store/og-image.png?v=3')
+  const [metaPixelId, setMetaPixelId] = useState('')
+  const [ga4MeasurementId, setGa4MeasurementId] = useState('')
+  const [googleSiteVerification, setGoogleSiteVerification] = useState('')
+  const [facebookDomainVerification, setFacebookDomainVerification] = useState('')
+  const [settingsError, setSettingsError] = useState<string | null>(null)
   const [loadingSettings, setLoadingSettings] = useState(false)
   const [savingSettings, setSavingSettings] = useState(false)
 
@@ -137,12 +147,20 @@ export function Admin() {
 
   const loadSettings = useCallback(async () => {
     setLoadingSettings(true)
+    setSettingsError(null)
     try {
       const res = await adminApi.getSettings()
       setAnnouncementText(res.settings.announcementText)
       setAnnouncementEnabled(res.settings.announcementEnabled)
       setDefaultUsdBdtRate(String(res.settings.defaultUsdBdtRate))
       setDefaultCodFeePct(String(res.settings.defaultCodFeePct))
+      setSeoTitle(res.settings.seoTitle || 'TrueMarginHub — True Net Profit Calculator for F-Commerce')
+      setSeoDescription(res.settings.seoDescription || '')
+      setOgImageUrl(res.settings.ogImageUrl || '')
+      setMetaPixelId(res.settings.metaPixelId || '')
+      setGa4MeasurementId(res.settings.ga4MeasurementId || '')
+      setGoogleSiteVerification(res.settings.googleSiteVerification || '')
+      setFacebookDomainVerification(res.settings.facebookDomainVerification || '')
     } catch (err) {
       toast({ title: 'Failed to load settings', body: err instanceof Error ? err.message : 'Error', tone: 'warning' })
     } finally {
@@ -183,6 +201,19 @@ export function Admin() {
 
   const handleSaveSettings = async (e: FormEvent) => {
     e.preventDefault()
+    setSettingsError(null)
+
+    const cleanPixel = metaPixelId.trim()
+    const cleanGa4 = ga4MeasurementId.trim().toUpperCase()
+    if (cleanPixel && !isValidMetaPixelId(cleanPixel)) {
+      setSettingsError('Meta Pixel ID must contain digits only (5–25 digits).')
+      return
+    }
+    if (cleanGa4 && !isValidGa4Id(cleanGa4)) {
+      setSettingsError('GA4 Measurement ID must look like G-XXXXXXXXXX.')
+      return
+    }
+
     setSavingSettings(true)
     try {
       await adminApi.updateSettings({
@@ -190,13 +221,25 @@ export function Admin() {
         announcementEnabled,
         defaultUsdBdtRate: Number(defaultUsdBdtRate) || 126.5,
         defaultCodFeePct: Number(defaultCodFeePct) || 1,
+        seoTitle: seoTitle.trim(),
+        seoDescription: seoDescription.trim(),
+        ogImageUrl: ogImageUrl.trim(),
+        metaPixelId: cleanPixel,
+        ga4MeasurementId: cleanGa4,
+        googleSiteVerification: googleSiteVerification.trim(),
+        facebookDomainVerification: facebookDomainVerification.trim(),
       })
       await refreshSystemSettings()
-      toast({ title: 'System settings saved', body: 'Announcement banner and calculator presets updated live.' })
+      toast({
+        title: 'Settings & Tracking saved',
+        body: 'Announcement banner, SEO metadata, and tracking IDs are live.',
+      })
     } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Validation error'
+      setSettingsError(msg)
       toast({
         title: 'Failed to save settings',
-        body: err instanceof Error ? err.message : 'Validation error',
+        body: msg,
         tone: 'warning',
       })
     } finally {
@@ -798,6 +841,79 @@ export function Admin() {
                         required
                         value={defaultCodFeePct}
                         onChange={(e) => setDefaultCodFeePct(e.target.value)}
+                      />
+                    </div>
+                  </Card>
+
+                  <Card className="p-5 space-y-4">
+                    <div className="flex items-center gap-2.5">
+                      <Globe className="size-4 text-blue" />
+                      <div>
+                        <div className="text-body font-semibold text-fg">SEO &amp; Tracking (Meta Pixel / GA4)</div>
+                        <div className="text-micro text-muted">
+                          Validated IDs only — never injects raw HTML. Updates take effect immediately on save.
+                        </div>
+                      </div>
+                    </div>
+
+                    {settingsError && (
+                      <div className="rounded-control border border-danger/40 bg-danger/10 px-3 py-2 text-meta text-danger">
+                        {settingsError}
+                      </div>
+                    )}
+
+                    <TextField
+                      label="Default SEO Title"
+                      required
+                      maxLength={120}
+                      placeholder="TrueMarginHub — True Net Profit Calculator for F-Commerce"
+                      value={seoTitle}
+                      onChange={(e) => setSeoTitle(e.target.value)}
+                    />
+
+                    <label className="block">
+                      <span className="mb-1.5 block text-meta font-medium text-muted">Default SEO / OG Description</span>
+                      <textarea
+                        rows={3}
+                        required
+                        maxLength={320}
+                        value={seoDescription}
+                        onChange={(e) => setSeoDescription(e.target.value)}
+                        className="w-full rounded-control border border-line bg-bg/70 p-3 text-body text-fg focus:border-primary/60 focus:outline-none"
+                      />
+                    </label>
+
+                    <TextField
+                      label="Open Graph Preview Image URL (1200×630)"
+                      placeholder="https://www.truemarginhub.store/og-image.png?v=3"
+                      value={ogImageUrl}
+                      onChange={(e) => setOgImageUrl(e.target.value)}
+                    />
+
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <TextField
+                        label="Meta Pixel ID (digits only)"
+                        placeholder="e.g. 123456789012345"
+                        value={metaPixelId}
+                        onChange={(e) => setMetaPixelId(e.target.value)}
+                      />
+                      <TextField
+                        label="GA4 Measurement ID"
+                        placeholder="e.g. G-XXXXXXXXXX"
+                        value={ga4MeasurementId}
+                        onChange={(e) => setGa4MeasurementId(e.target.value)}
+                      />
+                      <TextField
+                        label="Google Site Verification Token"
+                        placeholder="Meta tag content token"
+                        value={googleSiteVerification}
+                        onChange={(e) => setGoogleSiteVerification(e.target.value)}
+                      />
+                      <TextField
+                        label="Facebook Domain Verification Token"
+                        placeholder="Meta tag content token"
+                        value={facebookDomainVerification}
+                        onChange={(e) => setFacebookDomainVerification(e.target.value)}
                       />
                     </div>
                   </Card>

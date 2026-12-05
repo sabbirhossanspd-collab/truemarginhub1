@@ -4,6 +4,7 @@ import { Badge, Button, TextField } from './ui'
 import { Modal } from './overlay'
 import { useApp } from '../store'
 import { fmtBDT } from '../data'
+import { trackCourierConnect } from '../lib/tracking'
 import {
   integrationsApi,
   type CourierProviderKey,
@@ -126,6 +127,7 @@ export function CourierIntegrationsModal({
         webhookUrl: res.webhookUrl,
       })
       setSfSecretKey('')
+      trackCourierConnect('Steadfast')
       toast({
         title: 'Steadfast Connected',
         body: `Verified live! Current balance: ${fmtBDT(res.currentBalance)}`,
@@ -152,6 +154,7 @@ export function CourierIntegrationsModal({
       onCourierConnected('PATHAO', res)
       setPathaoClientSecret('')
       setPathaoPassword('')
+      trackCourierConnect('Pathao')
       toast({ title: 'Pathao Connected', body: 'Pathao token verified & webhook URL ready.' })
     } catch (err) {
       setPathaoError(err instanceof Error ? err.message : 'Failed to connect Pathao')
@@ -170,6 +173,7 @@ export function CourierIntegrationsModal({
       })
       onCourierConnected('REDX', res)
       setRedxToken('')
+      trackCourierConnect('RedX')
       toast({ title: 'RedX Connected', body: 'RedX API access token verified & webhook URL ready.' })
     } catch (err) {
       setRedxError(err instanceof Error ? err.message : 'Failed to verify RedX access token')
@@ -190,6 +194,7 @@ export function CourierIntegrationsModal({
       })
       onCourierConnected('PAPERFLY', res)
       setPfPassword('')
+      trackCourierConnect('Paperfly')
       toast({ title: 'Paperfly Connected', body: 'Paperfly credentials saved & webhook URL ready.' })
     } catch (err) {
       setPfError(err instanceof Error ? err.message : 'Failed to save Paperfly credentials')

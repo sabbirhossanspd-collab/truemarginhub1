@@ -137,10 +137,17 @@ model CourierSyncLog {
 }
 
 model SystemSetting {
-  id                  String   @id @default("global")
-  announcementText    String   @default("")
-  announcementEnabled Boolean  @default(false)
-  defaultUsdBdtRate   Float    @default(126.5)
-  defaultCodFeePct    Float    @default(1.0)
-  updatedAt           DateTime @updatedAt
+  id                         String   @id @default("global")
+  announcementText           String   @default("")
+  announcementEnabled        Boolean  @default(false)
+  defaultUsdBdtRate          Float    @default(126.5)
+  defaultCodFeePct           Float    @default(1.0)
+  seoTitle                   String   @default("TrueMarginHub — True Net Profit Calculator for F-Commerce")
+  seoDescription             String   @default("Calculate your true net profit in BDT for Bangladeshi F-Commerce & E-Commerce. Sync Steadfast, Pathao, RedX & Paperfly COD orders, COGS, return losses, and Meta ad spend in real time.")
+  ogImageUrl                 String   @default("https://www.truemarginhub.store/og-image.png?v=3")
+  metaPixelId                String   @default("")
+  ga4MeasurementId           String   @default("")
+  googleSiteVerification     String   @default("")
+  facebookDomainVerification String   @default("")
+  updatedAt                  DateTime @updatedAt
 }

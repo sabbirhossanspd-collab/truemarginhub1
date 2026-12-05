@@ -1,5 +1,16 @@
 User-agent: *
 Allow: /
+Allow: /privacy
+Disallow: /admin
 Disallow: /api/
+Disallow: /overview
+Disallow: /products
+Disallow: /orders
+Disallow: /expenses
+Disallow: /dashboard
+Disallow: /login
+Disallow: /register
+Disallow: /auth
+Disallow: /account
 
 Sitemap: https://www.truemarginhub.store/sitemap.xml

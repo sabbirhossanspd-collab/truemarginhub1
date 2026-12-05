@@ -1,5 +1,6 @@
 import { AppProvider, isAdminRoute, useApp } from './store'
 import { Shell } from './components/Shell'
+import { TrackingScripts } from './components/TrackingScripts'
 import { Landing } from './screens/Landing'
 import { Login } from './screens/Login'
 import { Privacy } from './screens/Privacy'
@@ -32,6 +33,7 @@ function Router() {
 export default function App() {
   return (
     <AppProvider>
+      <TrackingScripts />
       <Router />
     </AppProvider>
   )

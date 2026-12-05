@@ -18,6 +18,7 @@ import { CourierIntegrationsModal } from '../components/CourierIntegrationsModal
 import { PageHeader } from '../components/Shell'
 import { useApp } from '../store'
 import { fmtBDT } from '../data'
+import { trackCsvUpload } from '../lib/tracking'
 import {
   integrationsApi,
   ordersApi,
@@ -250,6 +251,7 @@ export function Orders() {
         csv: csvText,
       })
       setImportResult({ imported: res.imported, updated: res.updated, skipped: res.skipped })
+      trackCsvUpload(csvCourier, res.totalProcessed)
       toast({
         title: 'CSV Reconciliation Complete',
         body: `Imported ${res.imported} new, updated ${res.updated} existing orders.`,

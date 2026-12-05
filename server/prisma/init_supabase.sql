@@ -182,6 +182,13 @@ CREATE TABLE "SystemSetting" (
     "announcementEnabled" BOOLEAN NOT NULL DEFAULT false,
     "defaultUsdBdtRate" DOUBLE PRECISION NOT NULL DEFAULT 126.5,
     "defaultCodFeePct" DOUBLE PRECISION NOT NULL DEFAULT 1.0,
+    "seoTitle" TEXT NOT NULL DEFAULT 'TrueMarginHub — True Net Profit Calculator for F-Commerce',
+    "seoDescription" TEXT NOT NULL DEFAULT 'Calculate your true net profit in BDT for Bangladeshi F-Commerce & E-Commerce. Sync Steadfast, Pathao, RedX & Paperfly COD orders, COGS, return losses, and Meta ad spend in real time.',
+    "ogImageUrl" TEXT NOT NULL DEFAULT 'https://www.truemarginhub.store/og-image.png?v=3',
+    "metaPixelId" TEXT NOT NULL DEFAULT '',
+    "ga4MeasurementId" TEXT NOT NULL DEFAULT '',
+    "googleSiteVerification" TEXT NOT NULL DEFAULT '',
+    "facebookDomainVerification" TEXT NOT NULL DEFAULT '',
     "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "SystemSetting_pkey" PRIMARY KEY ("id")

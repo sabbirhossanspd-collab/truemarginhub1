@@ -17,10 +17,34 @@ const updateUserSchema = z.object({
 })
 
 const updateSettingsSchema = z.object({
-  announcementText: z.string().max(300).transform((s) => s.trim()),
+  announcementText: z.string().trim().max(300),
   announcementEnabled: z.boolean(),
   defaultUsdBdtRate: z.coerce.number().min(50).max(500),
   defaultCodFeePct: z.coerce.number().min(0).max(15),
+  seoTitle: z.string().trim().min(1, 'SEO Title is required').max(120),
+  seoDescription: z.string().trim().min(1, 'SEO Description is required').max(320),
+  ogImageUrl: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v === '' || /^https?:\/\/.+|^\/.+/.test(v), 'Must be a valid http(s) URL or /path'),
+  metaPixelId: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^\d{5,25}$/.test(v), 'Meta Pixel ID must contain digits only (5-25 digits)'),
+  ga4MeasurementId: z
+    .string()
+    .trim()
+    .transform((v) => v.toUpperCase())
+    .refine((v) => v === '' || /^(G|AW|GT)-[A-Z0-9]{4,20}$/.test(v), 'GA4 Measurement ID must look like G-XXXXXXXXXX'),
+  googleSiteVerification: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^[a-zA-Z0-9_-]{8,128}$/.test(v), 'Invalid Google verification token format'),
+  facebookDomainVerification: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || /^[a-zA-Z0-9_-]{8,128}$/.test(v), 'Invalid Facebook domain verification token format'),
 })
 
 function resolveAuthProvider(u: { googleId: string | null; passwordHash: string | null }): 'Google' | 'Email' | 'Google + Email' {

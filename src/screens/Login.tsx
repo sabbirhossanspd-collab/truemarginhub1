@@ -4,6 +4,7 @@ import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Store, User } from 'l
 import { Button, Logo, Segmented, TextField, cx } from '../components/ui'
 import { Sparkline } from '../components/charts'
 import { authApi } from '../lib/api'
+import { trackSignup } from '../lib/tracking'
 import { useApp } from '../store'
 
 const waterfall = [
@@ -102,6 +103,7 @@ export function Login() {
     setLoading(true)
     try {
       const res = await authApi.google(credResponse.credential)
+      trackSignup('google')
       toast({
         title: `Welcome, ${res.user.businessName}!`,
         body: `Signed in with Google (${res.user.email})`,
@@ -123,6 +125,7 @@ export function Login() {
         ? await authApi.register({ name, businessName, email, password })
         : await authApi.login({ email, password })
 
+      if (signup) trackSignup('email')
       toast({
         title: signup ? `Welcome, ${res.user.businessName}!` : 'Signed in',
         body: `Logged in as ${res.user.email}`,

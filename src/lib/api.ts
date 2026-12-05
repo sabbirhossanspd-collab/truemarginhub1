@@ -337,6 +337,13 @@ export interface SystemSettingsRecord {
   announcementEnabled: boolean
   defaultUsdBdtRate: number
   defaultCodFeePct: number
+  seoTitle?: string
+  seoDescription?: string
+  ogImageUrl?: string
+  metaPixelId?: string
+  ga4MeasurementId?: string
+  googleSiteVerification?: string
+  facebookDomainVerification?: string
   updatedAt?: string
 }
 
@@ -457,6 +464,13 @@ export const adminApi = {
     announcementEnabled: boolean
     defaultUsdBdtRate: number
     defaultCodFeePct: number
+    seoTitle: string
+    seoDescription: string
+    ogImageUrl: string
+    metaPixelId: string
+    ga4MeasurementId: string
+    googleSiteVerification: string
+    facebookDomainVerification: string
   }) =>
     apiFetch<{ settings: SystemSettingsRecord }>('/api/admin/settings', {
       method: 'PUT',
