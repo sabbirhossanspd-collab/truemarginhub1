@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Menu, User, X } from 'lucide-react'
-import { Logo } from '../components/ui'
+import { Button, Logo, PillTabs } from '../components/ui'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { useApp } from '../store'
 import { useTranslation } from '../lib/i18n'
@@ -286,36 +286,34 @@ export function Landing() {
           {/* Right: EN | বাং Toggle + Circular Sign In Icon Button + Primary CTA */}
           <div className="hidden md:flex items-center gap-2.5">
             <LanguageToggle size="sm" />
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               onClick={() => goToAuth('signin')}
               title={t('landing.navSignIn')}
               aria-label={t('landing.navSignIn')}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#141928] text-[#F8FAFC] hover:border-[#7C6CF6] hover:bg-[#6366F1]/20 transition-colors"
+              className="!w-8 !h-8 !p-0"
             >
               <User className="h-4 w-4" strokeWidth={1.8} />
-            </button>
-            <button
-              type="button"
-              onClick={() => goToAuth('signup')}
-              className="rounded-full bg-[#6366F1] px-4 py-1.5 text-xs font-semibold text-white shadow-[0_0_28px_-8px_rgba(99,102,241,0.65)] hover:bg-[#7C6CF6] transition-colors whitespace-nowrap"
-            >
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => goToAuth('signup')}>
               {t('landing.navStartFree')}
-            </button>
+            </Button>
           </div>
 
           {/* Mobile Controls: Toggle + Hamburger */}
           <div className="flex items-center gap-2 md:hidden">
             <LanguageToggle size="sm" />
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               aria-label="Toggle Menu"
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((o) => !o)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#141928] text-[#F8FAFC]"
+              className="!w-8 !h-8 !p-0"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-            </button>
+            </Button>
           </div>
         </div>
 
@@ -331,7 +329,7 @@ export function Landing() {
                     type="button"
                     onClick={() => scrollToSection(link.id)}
                     className={`flex items-center gap-2.5 rounded-full px-3.5 py-2 text-left transition-colors ${
-                      active ? 'bg-[#6366F1] text-white' : 'text-[#94A3B8] hover:bg-white/[0.05] hover:text-[#F8FAFC]'
+                      active ? 'bg-gradient-to-r from-[#6366F1] to-[#7C6CF6] text-white' : 'text-[#94A3B8] hover:bg-white/[0.05] hover:text-[#F8FAFC]'
                     }`}
                   >
                     <span
@@ -345,20 +343,12 @@ export function Landing() {
               })}
             </nav>
             <div className="mt-4 flex flex-col gap-2.5 border-t border-white/10 pt-4">
-              <button
-                type="button"
-                onClick={() => goToAuth('signin')}
-                className="w-full rounded-full border border-white/15 bg-[#141928] py-2.5 text-sm font-medium text-[#F8FAFC]"
-              >
+              <Button variant="secondary" size="md" onClick={() => goToAuth('signin')} className="w-full">
                 {t('landing.navSignIn')}
-              </button>
-              <button
-                type="button"
-                onClick={() => goToAuth('signup')}
-                className="w-full rounded-full bg-[#6366F1] py-2.5 text-sm font-semibold text-white"
-              >
+              </Button>
+              <Button variant="primary" size="md" onClick={() => goToAuth('signup')} className="w-full">
                 {t('landing.navStartFree')}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -518,29 +508,16 @@ export function Landing() {
 
                 {/* Top Floating Row: Range Switcher + "Live BDT P&L ★" pill */}
                 <div className="relative flex flex-wrap items-center justify-between gap-3">
-                  <div
-                    className="inline-flex rounded-full border border-white/10 bg-[#0B0E17]/85 p-1 text-[11px] font-semibold"
-                    role="tablist"
-                    aria-label="Preview range"
-                  >
-                    {(['7d', '30d', '90d'] as const).map((key) => {
-                      const active = heroRange === key
-                      return (
-                        <button
-                          key={key}
-                          type="button"
-                          role="tab"
-                          aria-selected={active}
-                          onClick={() => setHeroRange(key)}
-                          className={`rounded-full px-3 py-1 transition-colors ${
-                            active ? 'bg-[#6366F1] text-white' : 'text-[#94A3B8] hover:text-[#F8FAFC]'
-                          }`}
-                        >
-                          {key.toUpperCase()}
-                        </button>
-                      )
-                    })}
-                  </div>
+                  <PillTabs
+                    options={[
+                      { id: '7d', label: '7D' },
+                      { id: '30d', label: '30D' },
+                      { id: '90d', label: '90D' },
+                    ]}
+                    value={heroRange}
+                    onChange={setHeroRange}
+                    ariaLabel="Preview range"
+                  />
 
                   <div className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#0F1320]/90 px-3.5 py-1.5 text-xs font-semibold text-[#F8FAFC]">
                     <span>{t('landing.bentoRightBadge')}</span>
@@ -614,13 +591,9 @@ export function Landing() {
                     {t('landing.wfDeliveredOrders')}: <strong className="font-mono text-[#F8FAFC]">{heroData.delivered}</strong> ·{' '}
                     {t('landing.wfReturnRate')}: <strong className="font-mono text-[#F59E0B]">{heroData.returnRate}</strong>
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => goToAuth('signup')}
-                    className="ml-auto rounded-full bg-[#6366F1] px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#7C6CF6] transition-all shadow-[0_0_32px_-8px_rgba(99,102,241,0.65)] whitespace-nowrap"
-                  >
+                  <Button variant="primary" size="lg" onClick={() => goToAuth('signup')} className="ml-auto">
                     {t('landing.bentoCta')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -643,13 +616,9 @@ export function Landing() {
                   <p className="mt-3 text-sm text-[#94A3B8] leading-relaxed">{t('landing.stripSubtext')}</p>
                 </div>
                 <div className="mt-6">
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('calculator')}
-                    className="inline-flex items-center gap-2 rounded-full bg-[#6366F1] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#7C6CF6] transition-colors shadow-[0_0_24px_-8px_rgba(99,102,241,0.6)]"
-                  >
+                  <Button variant="primary" size="md" onClick={() => scrollToSection('calculator')}>
                     {t('landing.stripWatchDemo')}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
@@ -676,38 +645,37 @@ export function Landing() {
                 <p className="relative mt-3 text-sm text-[#94A3B8] leading-relaxed">{t('landing.stripMidBody')}</p>
               </div>
 
-              {/* Right Column: Overlapping dark indigo & emerald circles + 58% stat */}
+              {/* Right Column: Overlapping dark indigo & emerald circles + 58% stat (zero text clipping) */}
               <div className="rounded-3xl border border-white/10 bg-[#141928] p-6 sm:p-7 flex flex-col justify-between">
-                <div className="flex items-center justify-between gap-3">
-                  <div>
-                    <div className="font-mono text-4xl sm:text-5xl font-extrabold tracking-tight text-[#F8FAFC] tabular-nums">
-                      {t('landing.stripStatPct')}
-                    </div>
-                    <p className="mt-1.5 text-xs sm:text-sm font-medium text-[#94A3B8] max-w-[170px] leading-snug">
-                      {t('landing.stripStatTitle')}
-                    </p>
+                <div className="flex items-baseline gap-3">
+                  <div className="font-mono text-4xl sm:text-[42px] font-extrabold tracking-tight text-[#F8FAFC] tabular-nums shrink-0">
+                    {t('landing.stripStatPct')}
                   </div>
+                  <p className="text-xs sm:text-sm font-medium text-[#94A3B8] leading-snug">
+                    {t('landing.stripStatTitle')}
+                  </p>
+                </div>
 
-                  {/* Nested Overlapping Circles: Indigo & Emerald Dark Translucent */}
-                  <div className="relative flex h-28 w-36 shrink-0 items-center justify-end" aria-hidden="true">
-                    <div className="absolute left-0 top-1 flex h-24 w-24 flex-col items-center justify-center rounded-full border border-[#6366F1]/45 bg-[#6366F1]/18 text-center p-1">
-                      <span className="text-[9px] font-semibold text-[#C7D2FE] leading-tight">
-                        {t('landing.stripCircleZero')}
-                      </span>
-                      <span className="mt-0.5 font-mono text-[11px] font-bold text-[#F8FAFC]">
-                        {t('landing.stripCircleZeroAmt')}
-                      </span>
-                    </div>
-                    <div className="relative z-10 flex h-20 w-20 flex-col items-center justify-center rounded-full border border-[#10B981]/60 bg-[#0F1320]/90 text-center p-1 shadow-lg">
-                      <span className="text-[9px] font-semibold text-[#34D399] leading-tight">
-                        {t('landing.stripCircleTwenty')}
-                      </span>
-                      <span className="mt-0.5 font-mono text-[11px] font-bold text-[#F8FAFC]">
-                        {t('landing.stripCircleTwentyAmt')}
-                      </span>
-                    </div>
+                {/* Spacious Dual Circles: Zero Overlap on Text */}
+                <div className="mt-5 flex items-center justify-center">
+                  <div className="flex h-[108px] w-[108px] shrink-0 flex-col items-center justify-center rounded-full border border-[#6366F1]/50 bg-[#6366F1]/18 px-3 text-center">
+                    <span className="text-[10px] font-semibold text-[#C7D2FE] leading-tight">
+                      {t('landing.stripCircleZero')}
+                    </span>
+                    <span className="mt-1 font-mono text-xs font-bold text-[#F8FAFC] tabular-nums">
+                      {t('landing.stripCircleZeroAmt')}
+                    </span>
+                  </div>
+                  <div className="-ml-2 z-10 flex h-[104px] w-[104px] shrink-0 flex-col items-center justify-center rounded-full border border-[#10B981]/60 bg-[#0F1320] px-3 text-center shadow-[0_8px_24px_rgba(0,0,0,0.45)]">
+                    <span className="text-[10px] font-semibold text-[#34D399] leading-tight">
+                      {t('landing.stripCircleTwenty')}
+                    </span>
+                    <span className="mt-1 font-mono text-xs font-bold text-[#F8FAFC] tabular-nums">
+                      {t('landing.stripCircleTwentyAmt')}
+                    </span>
                   </div>
                 </div>
+
                 <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3 text-[11px] text-[#94A3B8]">
                   <span>{t('landing.stripCircleZero')}: {t('landing.stripCircleZeroAmt')}</span>
                   <span className="font-semibold text-[#EF4444]">
@@ -799,13 +767,9 @@ export function Landing() {
                 </h2>
                 <p className="mt-2.5 text-base text-[#94A3B8]">{t('landing.calcDesc')}</p>
               </div>
-              <button
-                type="button"
-                onClick={resetCalculator}
-                className="self-start sm:self-auto rounded-full border border-white/15 bg-[#141928] px-4 py-2 text-xs font-semibold text-[#94A3B8] hover:border-white/30 hover:text-[#F8FAFC] transition-colors"
-              >
+              <Button variant="secondary" size="sm" onClick={resetCalculator} className="self-start sm:self-auto">
                 {t('landing.calcReset')}
-              </button>
+              </Button>
             </div>
 
             <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -1114,13 +1078,9 @@ export function Landing() {
                 </div>
 
                 <div className="mt-6 pt-4 border-t border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => goToAuth('signup')}
-                    className="w-full rounded-full bg-[#6366F1] py-3.5 text-sm font-semibold text-white shadow-[0_0_32px_-8px_rgba(99,102,241,0.65)] hover:bg-[#7C6CF6] transition-all"
-                  >
+                  <Button variant="primary" size="lg" onClick={() => goToAuth('signup')} className="w-full">
                     {t('landing.calcCta')}
-                  </button>
+                  </Button>
                 </div>
               </div>
             </div>
@@ -1372,13 +1332,9 @@ export function Landing() {
                   </ul>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => goToAuth('signup')}
-                  className="mt-8 w-full rounded-full border border-white/15 bg-[#0B0E17] py-3 text-sm font-semibold text-[#F8FAFC] hover:border-[#6366F1] transition-colors"
-                >
+                <Button variant="secondary" size="lg" onClick={() => goToAuth('signup')} className="mt-8 w-full">
                   {t('landing.tier1Cta')}
-                </button>
+                </Button>
               </div>
 
               {/* Tier 2: Growth */}
@@ -1418,13 +1374,9 @@ export function Landing() {
                   </ul>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => goToAuth('signup')}
-                  className="mt-8 w-full rounded-full bg-[#6366F1] py-3 text-sm font-semibold text-white shadow-[0_0_28px_-6px_rgba(99,102,241,0.6)] hover:bg-[#7C6CF6] transition-all"
-                >
+                <Button variant="primary" size="lg" onClick={() => goToAuth('signup')} className="mt-8 w-full">
                   {t('landing.tier2Cta')}
-                </button>
+                </Button>
               </div>
 
               {/* Tier 3: Scale */}
@@ -1457,13 +1409,9 @@ export function Landing() {
                   </ul>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => goToAuth('signup')}
-                  className="mt-8 w-full rounded-full border border-white/15 bg-[#0B0E17] py-3 text-sm font-semibold text-[#F8FAFC] hover:border-[#6366F1] transition-colors"
-                >
+                <Button variant="secondary" size="lg" onClick={() => goToAuth('signup')} className="mt-8 w-full">
                   {t('landing.tier3Cta')}
-                </button>
+                </Button>
               </div>
             </div>
           </div>
@@ -1532,20 +1480,12 @@ export function Landing() {
                 {t('landing.ctaDesc')}
               </p>
               <div className="relative mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => goToAuth('signup')}
-                  className="w-full sm:w-auto rounded-full bg-[#6366F1] px-7 py-3.5 text-sm font-semibold text-white shadow-[0_0_32px_-8px_rgba(99,102,241,0.65)] hover:bg-[#7C6CF6] transition-all"
-                >
+                <Button variant="primary" size="lg" onClick={() => goToAuth('signup')} className="w-full sm:w-auto">
                   {t('landing.ctaPrimary')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollToSection('calculator')}
-                  className="w-full sm:w-auto rounded-full border border-white/15 bg-[#0F1320] px-6 py-3.5 text-sm font-semibold text-[#F8FAFC] hover:border-white/30 transition-colors"
-                >
+                </Button>
+                <Button variant="secondary" size="lg" onClick={() => scrollToSection('calculator')} className="w-full sm:w-auto">
                   {t('landing.ctaSecondary')}
-                </button>
+                </Button>
               </div>
             </div>
           </div>

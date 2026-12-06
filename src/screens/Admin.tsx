@@ -285,22 +285,23 @@ export function Admin() {
       </nav>
 
       <div className="border-t border-line-soft p-3 space-y-2">
-        <button
-          type="button"
+        <Button
+          size="sm"
+          variant="secondary"
           onClick={() => {
             navigate('overview')
             onNav?.()
           }}
-          className="flex h-9 w-full items-center gap-2 rounded-control border border-line bg-surface px-3 text-meta font-medium text-fg hover:bg-hover transition-colors"
+          className="w-full justify-start"
         >
           <ArrowLeft className="size-3.5 text-muted" />
           Back to App Workspace
-        </button>
+        </Button>
         <div className="flex items-center justify-between px-2 pt-1 text-micro text-subtle">
           <span className="truncate">{user.email}</span>
-          <button type="button" onClick={logout} className="text-danger hover:underline ml-2 shrink-0" title="Sign out">
+          <Button type="button" size="sm" variant="danger" onClick={logout} className="!h-7 !px-2 ml-2 shrink-0" title="Sign out" aria-label="Sign out">
             <LogOut className="size-3.5" />
-          </button>
+          </Button>
         </div>
       </div>
     </aside>
@@ -318,7 +319,7 @@ export function Admin() {
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
-              className="absolute top-4 -right-12 flex size-9 items-center justify-center rounded-control border border-line bg-elevated text-muted"
+              className="absolute top-4 -right-12 flex size-9 items-center justify-center rounded-full border border-white/12 bg-[#161B2E] text-muted hover:text-fg"
               aria-label="Close admin menu"
             >
               <X className="size-4" />
@@ -333,7 +334,7 @@ export function Admin() {
             <button
               type="button"
               onClick={() => setMobileNavOpen(true)}
-              className="rounded-control border border-line bg-surface p-2 text-muted hover:text-fg lg:hidden"
+              className="inline-flex size-9 items-center justify-center rounded-full border border-white/12 bg-[#161B2E] text-muted hover:text-fg lg:hidden"
               aria-label="Open menu"
             >
               <Menu className="size-4" />
@@ -598,7 +599,7 @@ export function Admin() {
                                   </Button>
                                   <Button
                                     size="sm"
-                                    variant="secondary"
+                                    variant={u.status === 'active' ? 'danger' : 'soft'}
                                     loading={busy}
                                     disabled={u.id === user.id}
                                     onClick={() =>

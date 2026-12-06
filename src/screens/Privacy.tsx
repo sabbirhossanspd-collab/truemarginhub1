@@ -1,5 +1,5 @@
 import { ArrowLeft, ShieldCheck } from 'lucide-react'
-import { Logo } from '../components/ui'
+import { Button, Logo } from '../components/ui'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { useApp } from '../store'
 import { useTranslation } from '../lib/i18n'
@@ -17,13 +17,9 @@ export function Privacy() {
           </button>
           <div className="flex items-center gap-2">
             <LanguageToggle size="sm" />
-            <button
-              type="button"
-              onClick={() => navigate('landing')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-tm-border bg-tm-card px-3 py-1.5 text-xs font-medium text-tm-muted hover:text-tm-text transition-colors"
-            >
+            <Button type="button" variant="secondary" size="sm" onClick={() => navigate('landing')}>
               <ArrowLeft className="size-3.5" /> {t('privacy.backToHome')}
-            </button>
+            </Button>
           </div>
         </div>
       </header>

@@ -180,7 +180,7 @@ export function Products() {
                           <Button size="sm" variant="ghost" onClick={() => openEdit(item)}>
                             <Edit3 className="size-3.5" /> {t('common.edit')}
                           </Button>
-                          <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => void handleDelete(item)}>
+                          <Button size="sm" variant="danger" aria-label={t('common.delete')} onClick={() => void handleDelete(item)}>
                             <Trash2 className="size-3.5" />
                           </Button>
                         </div>

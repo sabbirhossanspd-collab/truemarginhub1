@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google'
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Store, User } from 'lucide-react'
-import { Button, Logo, TextField, cx } from '../components/ui'
+import { Button, Logo, PillTabs, TextField, cx } from '../components/ui'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { Sparkline } from '../components/charts'
 import { authApi } from '../lib/api'
@@ -153,13 +153,9 @@ export function Login() {
             <button type="button" onClick={() => navigate('landing')} className="text-left">
               <Logo size="lg" />
             </button>
-            <button
-              type="button"
-              onClick={() => navigate('landing')}
-              className="text-meta font-medium text-muted hover:text-fg transition-colors"
-            >
+            <Button type="button" variant="ghost" size="sm" onClick={() => navigate('landing')}>
               {t('login.backToHome')}
-            </button>
+            </Button>
           </div>
           <div className="mt-16 max-w-[520px] xl:mt-20">
             <div className="text-meta font-medium tracking-[0.12em] text-primary-hi uppercase">{t('login.brandEyebrow')}</div>
@@ -210,29 +206,19 @@ export function Login() {
         <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-10">
           <div className="relative rounded-panel border border-line bg-surface p-6 shadow-raised sm:p-8">
             <span className="hairline-top absolute inset-x-10 top-0 h-px" />
-            <div className="inline-flex h-10 w-full rounded-control border border-line bg-elevated p-0.5 text-body">
-              {(
-                [
-                  { id: 'signin', label: t('login.signIn') },
-                  { id: 'signup', label: t('login.createAccount') },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    setMode(opt.id)
-                    setError(null)
-                  }}
-                  className={cx(
-                    'flex-1 rounded-[6px] font-medium transition-colors',
-                    mode === opt.id ? 'bg-primary text-white shadow-xs' : 'text-muted hover:text-fg',
-                  )}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            <PillTabs
+              size="md"
+              fullWidth
+              options={[
+                { id: 'signin', label: t('login.signIn') },
+                { id: 'signup', label: t('login.createAccount') },
+              ]}
+              value={mode}
+              onChange={(next) => {
+                setMode(next)
+                setError(null)
+              }}
+            />
             <h2 className="mt-7 text-[26px] font-semibold tracking-[-0.03em] text-fg">
               {signup ? t('login.signupTitle') : t('login.signinTitle')}
             </h2>
@@ -311,12 +297,12 @@ export function Login() {
               <div className="h-px flex-1 bg-line" />
             </div>
 
-            <div className="flex justify-center overflow-hidden rounded-control">
+            <div className="flex justify-center overflow-hidden rounded-full">
               <GoogleLogin
                 onSuccess={(res) => void handleGoogleSuccess(res)}
                 onError={() => setError(t('login.errGoogleFailed'))}
                 theme="filled_black"
-                shape="rectangular"
+                shape="pill"
                 size="large"
                 text="continue_with"
                 width="360"

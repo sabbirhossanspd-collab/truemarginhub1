@@ -12,7 +12,7 @@ import {
   Truck,
   Upload,
 } from 'lucide-react'
-import { Badge, Button, Card, CardHeader, EmptyState, MetricCard, Skeleton, TextField, cx } from '../components/ui'
+import { Badge, Button, Card, EmptyState, MetricCard, PillTabs, Skeleton, TextField, cx } from '../components/ui'
 import { MenuDivider, MenuItem, MenuLabel, Modal, Popover } from '../components/overlay'
 import { CourierIntegrationsModal } from '../components/CourierIntegrationsModal'
 import { PageHeader } from '../components/Shell'
@@ -457,9 +457,9 @@ export function Orders() {
               })}
             </span>
           </div>
-          <button onClick={() => setImportResult(null)} className="text-meta text-muted hover:text-fg">
+          <Button type="button" size="sm" variant="ghost" onClick={() => setImportResult(null)}>
             {t('common.dismiss')}
-          </button>
+          </Button>
         </div>
       )}
 
@@ -483,20 +483,14 @@ export function Orders() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-1.5">
-            {(['ALL', 'PENDING', 'DELIVERED', 'RETURNED', 'CANCELLED'] as const).map((st) => (
-              <button
-                key={st}
-                onClick={() => setStatusFilter(st)}
-                className={cx(
-                  'rounded-control px-3 py-1 text-meta font-medium transition',
-                  statusFilter === st ? 'bg-primary text-white' : 'border border-line bg-elevated text-muted hover:text-fg',
-                )}
-              >
-                {st === 'ALL' ? t('common.all') : STATUS_BADGE[st].label}
-              </button>
-            ))}
-          </div>
+          <PillTabs
+            options={(['ALL', 'PENDING', 'DELIVERED', 'RETURNED', 'CANCELLED'] as const).map((st) => ({
+              id: st,
+              label: st === 'ALL' ? t('common.all') : STATUS_BADGE[st].label,
+            }))}
+            value={statusFilter}
+            onChange={setStatusFilter}
+          />
         </div>
 
         {loading ? (
@@ -820,16 +814,17 @@ export function Orders() {
           <div>
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-meta font-medium text-muted">{t('orders.csvPreviewLabel')}</span>
-              <button
+              <Button
                 type="button"
+                size="sm"
+                variant="soft"
                 onClick={() => {
                   const target: SampleCourier = csvCourier === 'Pathao' || csvCourier === 'RedX' ? csvCourier : 'Steadfast'
                   setCsvText(buildSampleCsv(target))
                 }}
-                className="text-meta font-medium text-primary-hi hover:underline"
               >
                 {t('orders.loadSampleBtn')}
-              </button>
+              </Button>
             </div>
             <textarea
               rows={6}

@@ -1,6 +1,7 @@
-import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
-import { ArrowDownRight, ArrowUpRight, Check, Loader2, Minus, Search } from 'lucide-react'
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type ButtonHTMLAttributes } from 'react'
+import { ArrowDownRight, ArrowUpRight, Check, Minus, Search } from 'lucide-react'
 import { couriers, riskLevel, statusColor, type CourierId, type OrderStatus, type PaymentStatus } from '../data'
+export { Button, PillTabs, Spinner, type ButtonProps, type ButtonSize, type ButtonVariant, type PillTabOption } from './ui/Button'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
 
@@ -26,42 +27,7 @@ export function CardHeader({ title, subtitle, action, icon, className }: { title
   )
 }
 
-/* ---------- Buttons ---------- */
-export const Spinner = ({ className }: { className?: string }) => <Loader2 className={cx('size-4 animate-spin', className)} />
-
-type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'soft'
-  size?: 'sm' | 'md' | 'lg'
-  loading?: boolean
-}
-export const Button = forwardRef<HTMLButtonElement, BtnProps>(function Button(
-  { variant = 'secondary', size = 'md', loading, className, children, disabled, ...rest },
-  ref,
-) {
-  return (
-    <button
-      ref={ref}
-      disabled={disabled || loading}
-      {...rest}
-      className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-control font-medium whitespace-nowrap transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-55',
-        size === 'sm' && 'h-8 px-3 text-meta',
-        size === 'md' && 'h-9 px-3.5 text-body',
-        size === 'lg' && 'h-11 px-4 text-[14px]',
-        variant === 'primary' && 'bg-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,.18),0_1px_2px_rgba(0,0,0,.4)] hover:bg-[#8579FA]',
-        variant === 'secondary' && 'border border-line bg-elevated text-fg hover:border-[#33405A] hover:bg-hover',
-        variant === 'ghost' && 'text-muted hover:bg-hover hover:text-fg',
-        variant === 'soft' && 'bg-primary/12 text-primary-hi hover:bg-primary/20',
-        variant === 'danger' && 'border border-danger/30 bg-danger/10 text-danger hover:bg-danger/18',
-        className,
-      )}
-    >
-      {loading && <Spinner />}
-      {children}
-    </button>
-  )
-})
-
+/* ---------- Icon Button ---------- */
 export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { label: string; active?: boolean }>(function IconButton(
   { label, active, className, children, ...rest },
   ref,
@@ -73,8 +39,8 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTM
       title={label}
       {...rest}
       className={cx(
-        'relative inline-flex size-9 items-center justify-center rounded-control text-muted transition-colors hover:bg-hover hover:text-fg',
-        active && 'bg-hover text-fg',
+        'relative inline-flex size-9 items-center justify-center rounded-full text-muted transition-all duration-150 hover:bg-white/[0.08] hover:text-fg active:scale-[0.96]',
+        active && 'bg-white/[0.08] text-fg',
         className,
       )}
     >
@@ -160,7 +126,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 
 export function Segmented<T extends string>({ options, value, onChange, size = 'sm' }: { options: readonly T[]; value: T; onChange: (v: T) => void; size?: 'sm' | 'md' }) {
   return (
-    <div className="inline-flex rounded-control border border-line bg-bg/60 p-0.5" role="tablist">
+    <div className="inline-flex rounded-full border border-white/12 bg-[#0B0E17]/85 p-1" role="tablist">
       {options.map((o) => (
         <button
           key={o}
@@ -168,9 +134,11 @@ export function Segmented<T extends string>({ options, value, onChange, size = '
           aria-selected={value === o}
           onClick={() => onChange(o)}
           className={cx(
-            'rounded-[6px] px-2.5 font-medium transition',
+            'rounded-full px-3 font-semibold transition-all duration-150',
             size === 'sm' ? 'h-7 text-meta' : 'h-8 text-body',
-            value === o ? 'bg-elevated text-fg shadow-[inset_0_0_0_1px_#2E3A50]' : 'text-muted hover:text-fg',
+            value === o
+              ? 'bg-gradient-to-r from-[#6366F1] to-[#7C6CF6] text-white shadow-[0_0_16px_rgba(99,102,241,0.4)]'
+              : 'text-[#94A3B8] hover:text-[#F8FAFC] hover:bg-white/[0.05]',
           )}
         >
           {o}

@@ -11,7 +11,7 @@ import {
   Upload,
   Wallet,
 } from 'lucide-react'
-import { Badge, Button, Card, CardHeader, EmptyState, MetricCard, Skeleton, cx } from '../components/ui'
+import { Badge, Button, Card, CardHeader, EmptyState, MetricCard, PillTabs, Skeleton, cx } from '../components/ui'
 import { LineChart } from '../components/charts'
 import { PageHeader } from '../components/Shell'
 import { useApp } from '../store'
@@ -131,23 +131,12 @@ export function Dashboard() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <div role="tablist" aria-label={t('ranges.rangeLabel')} className="inline-flex h-9 items-center rounded-control border border-line bg-elevated p-0.5 text-meta">
-              {rangeTabs.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={range === item.id}
-                  onClick={() => setRange(item.id)}
-                  className={cx(
-                    'rounded-[6px] px-2.5 py-1 font-medium transition-colors whitespace-nowrap',
-                    range === item.id ? 'bg-primary text-white shadow-xs' : 'text-muted hover:text-fg',
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
+            <PillTabs
+              options={rangeTabs}
+              value={range}
+              onChange={setRange}
+              ariaLabel={t('ranges.rangeLabel')}
+            />
             <Button variant="secondary" onClick={() => void load()} loading={loading}>
               {!loading && <RefreshCw className="size-4 text-muted" />} {t('dashboard.refreshBtn')}
             </Button>

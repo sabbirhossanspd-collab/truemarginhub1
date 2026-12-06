@@ -191,7 +191,7 @@ export function Modal({
             <h2 className="text-[17px] font-semibold tracking-[-0.01em] text-fg">{title}</h2>
             {description && <p className="mt-1 text-body text-muted">{description}</p>}
           </div>
-          <button onClick={onClose} className="-mt-1 -mr-2 rounded-control p-1.5 text-subtle hover:bg-hover hover:text-fg" aria-label="Close dialog">
+          <button onClick={onClose} className="-mt-1 -mr-2 rounded-full p-1.5 text-subtle hover:bg-white/[0.08] hover:text-fg" aria-label="Close dialog">
             <X className="size-4" />
           </button>
         </div>

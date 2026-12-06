@@ -215,7 +215,7 @@ export function Expenses() {
                     </td>
                     <td className="px-3 py-3.5 text-right font-semibold tabular text-fg">{fmtBDT(e.amount)}</td>
                     <td className="px-5 py-3.5 text-right">
-                      <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => void handleDelete(e)}>
+                      <Button size="sm" variant="danger" aria-label={t('common.delete')} onClick={() => void handleDelete(e)}>
                         <Trash2 className="size-3.5" />
                       </Button>
                     </td>

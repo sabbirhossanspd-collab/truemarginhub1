@@ -280,7 +280,7 @@ function RangePicker() {
         <button
           onClick={toggle}
           aria-expanded={open}
-          className={cx('inline-flex h-9 items-center gap-2 rounded-control border border-line px-3 text-body transition-colors hover:bg-hover', open ? 'bg-hover' : 'bg-elevated')}
+          className={cx('inline-flex h-9 items-center gap-2 rounded-full border border-white/12 px-3.5 text-body font-medium transition-all duration-150 hover:border-white/25 hover:bg-white/[0.08]', open ? 'bg-white/[0.08]' : 'bg-[#161B2E]')}
         >
           <CalendarDays className="size-4 text-subtle" />
           <span className="hidden font-medium text-fg lg:inline">{rangeMeta[range].label}</span>
@@ -528,7 +528,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="absolute inset-0 animate-fade bg-[#05080F]/70" onClick={() => setDrawer(false)} />
           <div className="relative h-full w-fit animate-drawer-left shadow-pop">
             <Sidebar onNavigate={() => setDrawer(false)} />
-            <button onClick={() => setDrawer(false)} className="absolute top-4 -right-12 flex size-9 items-center justify-center rounded-control border border-line bg-elevated text-muted" aria-label={t('shell.closeNav')}>
+            <button onClick={() => setDrawer(false)} className="absolute top-4 -right-12 flex size-9 items-center justify-center rounded-full border border-white/12 bg-[#161B2E] text-muted hover:text-fg" aria-label={t('shell.closeNav')}>
               <X className="size-4" />
             </button>
           </div>
