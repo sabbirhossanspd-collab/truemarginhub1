@@ -442,38 +442,35 @@ export function Logo({
   compact,
   size = 'md',
   showSubtitle = false,
-  tone = 'dark',
   className,
 }: {
   compact?: boolean
   size?: 'sm' | 'md' | 'lg'
   showSubtitle?: boolean
-  tone?: 'dark' | 'light'
   className?: string
 }) {
   const markSize = size === 'lg' ? 38 : size === 'sm' ? 28 : 34
   const textSize = size === 'lg' ? 'text-[19px]' : size === 'sm' ? 'text-[15px]' : 'text-[16px]'
-  const isLight = tone === 'light'
 
   return (
     <span className={cx('inline-flex items-center gap-2.5 shrink-0', className)}>
       <LogoMark size={compact ? 30 : markSize} />
       {!compact && (
         <span className="flex flex-col leading-none">
-          <span className={cx(textSize, 'font-bold tracking-[-0.025em] whitespace-nowrap', isLight ? 'text-[#111111]' : 'text-[#f4f6fc]')}>
+          <span className={cx(textSize, 'font-bold tracking-[-0.025em] whitespace-nowrap text-[#f4f6fc]')}>
             TrueMargin
-            <span className={cx('relative inline-block', isLight ? 'text-[#1F8A5B]' : 'text-[#31c48d]')}>
+            <span className="relative inline-block text-[#31c48d]">
               Hub
               {size !== 'sm' && (
                 <span className="pointer-events-none absolute -bottom-1 left-0 right-0 flex items-center" aria-hidden="true">
-                  <span className={cx('h-[1.5px] flex-1 bg-gradient-to-r from-transparent', isLight ? 'via-[#1F8A5B]/75 to-[#1F8A5B]' : 'via-[#31c48d]/75 to-[#31c48d]')} />
-                  <span className={cx('size-[4px] rounded-full', isLight ? 'bg-[#1F8A5B]' : 'bg-[#31c48d] shadow-[0_0_6px_#31c48d]')} />
+                  <span className="h-[1.5px] flex-1 bg-gradient-to-r from-transparent via-[#31c48d]/75 to-[#31c48d]" />
+                  <span className="size-[4px] rounded-full bg-[#31c48d] shadow-[0_0_6px_#31c48d]" />
                 </span>
               )}
             </span>
           </span>
           {showSubtitle && (
-            <span className={cx('mt-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em]', isLight ? 'text-[#6B7280]' : 'text-tm-subtle')}>
+            <span className="mt-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-tm-subtle">
               Net Margin OS
             </span>
           )}
