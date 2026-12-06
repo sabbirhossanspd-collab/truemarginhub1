@@ -1,18 +1,10 @@
 @import 'tailwindcss';
 
 @font-face {
-  font-family: 'FN Badhon Anmona';
-  src: url('/fonts/fn-badhon-anmona-unicode.ttf') format('truetype');
+  font-family: 'Noto Serif Bengali';
+  src: url('/fonts/noto-serif-bengali-variable.ttf') format('truetype');
   font-weight: 100 900;
   font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'FN Badhon Anmona';
-  src: url('/fonts/fn-badhon-anmona-unicode-italic.ttf') format('truetype');
-  font-weight: 100 900;
-  font-style: italic;
   font-display: swap;
 }
 
@@ -22,7 +14,7 @@
 */
 @theme {
   --font-sans: 'Geist', 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-bangla: 'FN Badhon Anmona', 'Geist', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-bangla: 'Noto Serif Bengali', 'Geist', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Surfaces */
