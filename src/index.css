@@ -194,4 +194,36 @@
     cursor: pointer;
     box-shadow: 0 0 0 4px rgba(117, 103, 248, 0.2);
   }
+  .landing-range-light {
+    -webkit-appearance: none;
+    appearance: none;
+    background: #e5e7eb;
+    height: 6px;
+    border-radius: 9999px;
+    outline: none;
+  }
+  .landing-range-light::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #111111;
+    border: 2.5px solid #ffffff;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(17, 17, 17, 0.28), 0 0 0 3px rgba(149, 201, 151, 0.45);
+    transition: transform 0.15s ease;
+  }
+  .landing-range-light::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+  }
+  .landing-range-light::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: #111111;
+    border: 2.5px solid #ffffff;
+    cursor: pointer;
+    box-shadow: 0 1px 4px rgba(17, 17, 17, 0.28), 0 0 0 3px rgba(149, 201, 151, 0.45);
+  }
 }

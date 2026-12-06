@@ -572,6 +572,38 @@ export interface TranslationDictionary {
     footerBuiltIn: string
     footerPrivacy: string
     footerCopyright: string
+    heroLine1: string
+    heroHighlight: string
+    heroLine3: string
+    heroSubtitle: string
+    bentoLeftTitle: string
+    bentoLeftSub: string
+    bentoCard1Title: string
+    bentoCard1Sub: string
+    bentoCard1Link: string
+    bentoCard2Title: string
+    bentoCard2Sub: string
+    bentoCard2Link: string
+    bentoRightBadge: string
+    bentoLossTitle: string
+    bentoLossTag: string
+    bentoLossSub: string
+    bentoProfitTitle: string
+    bentoProfitDelta: string
+    bentoCta: string
+    stripHeadingBefore: string
+    stripHeadingUnderline: string
+    stripWatchDemo: string
+    stripSubtext: string
+    stripNewTag: string
+    stripMidTitle: string
+    stripMidBody: string
+    stripStatPct: string
+    stripStatTitle: string
+    stripCircleZero: string
+    stripCircleZeroAmt: string
+    stripCircleTwenty: string
+    stripCircleTwentyAmt: string
   }
 }
 

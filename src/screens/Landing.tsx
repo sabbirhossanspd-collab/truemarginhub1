@@ -1,16 +1,25 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Menu, User, X } from 'lucide-react'
 import { Logo } from '../components/ui'
 import { LanguageToggle } from '../components/LanguageToggle'
 import { useApp } from '../store'
 import { useTranslation } from '../lib/i18n'
 
 type HeroRangeKey = '7d' | '30d' | '90d'
+type SectionId = 'problem' | 'calculator' | 'features' | 'pricing' | 'faq'
 
 interface WaterfallRow {
-  labelKey: 'landing.wfGrossRevenue' | 'landing.wfCogsPkg' | 'landing.wfMetaAds' | 'landing.wfCourierCod' | 'landing.wfReturnLoss' | 'landing.wfFixedProrated' | 'landing.wfFixedOp'
+  labelKey:
+    | 'landing.wfGrossRevenue'
+    | 'landing.wfCogsPkg'
+    | 'landing.wfMetaAds'
+    | 'landing.wfCourierCod'
+    | 'landing.wfReturnLoss'
+    | 'landing.wfFixedProrated'
+    | 'landing.wfFixedOp'
   value: number
   type: 'gross' | 'cost'
-  color: string
+  barColor: string
   isReturn?: boolean
 }
 
@@ -20,6 +29,8 @@ const HERO_DATASETS: Record<
     delivered: string
     returnRate: string
     gross: number
+    lossTotal: number
+    bars: number[]
     rows: WaterfallRow[]
   }
 > = {
@@ -27,39 +38,45 @@ const HERO_DATASETS: Record<
     delivered: '246',
     returnRate: '15.2%',
     gross: 312000,
+    lossTotal: 16800,
+    bars: [38, 52, 46, 68, 86],
     rows: [
-      { labelKey: 'landing.wfGrossRevenue', value: 312000, type: 'gross', color: 'bg-tm-blue' },
-      { labelKey: 'landing.wfCogsPkg', value: -131000, type: 'cost', color: 'bg-tm-subtle' },
-      { labelKey: 'landing.wfMetaAds', value: -54500, type: 'cost', color: 'bg-tm-primary' },
-      { labelKey: 'landing.wfCourierCod', value: -24200, type: 'cost', color: 'bg-tm-warning' },
-      { labelKey: 'landing.wfReturnLoss', value: -16800, type: 'cost', color: 'bg-tm-danger', isReturn: true },
-      { labelKey: 'landing.wfFixedProrated', value: -10500, type: 'cost', color: 'bg-tm-subtle' },
+      { labelKey: 'landing.wfGrossRevenue', value: 312000, type: 'gross', barColor: 'bg-[#111111]' },
+      { labelKey: 'landing.wfCogsPkg', value: -131000, type: 'cost', barColor: 'bg-[#CBD5E1]' },
+      { labelKey: 'landing.wfMetaAds', value: -54500, type: 'cost', barColor: 'bg-[#C7D2FE]' },
+      { labelKey: 'landing.wfCourierCod', value: -24200, type: 'cost', barColor: 'bg-[#F5C59A]' },
+      { labelKey: 'landing.wfReturnLoss', value: -16800, type: 'cost', barColor: 'bg-[#FCA5A5]', isReturn: true },
+      { labelKey: 'landing.wfFixedProrated', value: -10500, type: 'cost', barColor: 'bg-[#E2E8F0]' },
     ],
   },
   '30d': {
     delivered: '992',
     returnRate: '16.4%',
     gross: 1240000,
+    lossTotal: 68200,
+    bars: [42, 58, 52, 74, 96],
     rows: [
-      { labelKey: 'landing.wfGrossRevenue', value: 1240000, type: 'gross', color: 'bg-tm-blue' },
-      { labelKey: 'landing.wfCogsPkg', value: -520000, type: 'cost', color: 'bg-tm-subtle' },
-      { labelKey: 'landing.wfMetaAds', value: -215000, type: 'cost', color: 'bg-tm-primary' },
-      { labelKey: 'landing.wfCourierCod', value: -94500, type: 'cost', color: 'bg-tm-warning' },
-      { labelKey: 'landing.wfReturnLoss', value: -68200, type: 'cost', color: 'bg-tm-danger', isReturn: true },
-      { labelKey: 'landing.wfFixedOp', value: -45000, type: 'cost', color: 'bg-tm-subtle' },
+      { labelKey: 'landing.wfGrossRevenue', value: 1240000, type: 'gross', barColor: 'bg-[#111111]' },
+      { labelKey: 'landing.wfCogsPkg', value: -520000, type: 'cost', barColor: 'bg-[#CBD5E1]' },
+      { labelKey: 'landing.wfMetaAds', value: -215000, type: 'cost', barColor: 'bg-[#C7D2FE]' },
+      { labelKey: 'landing.wfCourierCod', value: -94500, type: 'cost', barColor: 'bg-[#F5C59A]' },
+      { labelKey: 'landing.wfReturnLoss', value: -68200, type: 'cost', barColor: 'bg-[#FCA5A5]', isReturn: true },
+      { labelKey: 'landing.wfFixedOp', value: -45000, type: 'cost', barColor: 'bg-[#E2E8F0]' },
     ],
   },
   '90d': {
     delivered: '2,894',
     returnRate: '17.1%',
     gross: 3685000,
+    lossTotal: 214000,
+    bars: [48, 60, 72, 82, 98],
     rows: [
-      { labelKey: 'landing.wfGrossRevenue', value: 3685000, type: 'gross', color: 'bg-tm-blue' },
-      { labelKey: 'landing.wfCogsPkg', value: -1548000, type: 'cost', color: 'bg-tm-subtle' },
-      { labelKey: 'landing.wfMetaAds', value: -642000, type: 'cost', color: 'bg-tm-primary' },
-      { labelKey: 'landing.wfCourierCod', value: -281500, type: 'cost', color: 'bg-tm-warning' },
-      { labelKey: 'landing.wfReturnLoss', value: -214000, type: 'cost', color: 'bg-tm-danger', isReturn: true },
-      { labelKey: 'landing.wfFixedOp', value: -135000, type: 'cost', color: 'bg-tm-subtle' },
+      { labelKey: 'landing.wfGrossRevenue', value: 3685000, type: 'gross', barColor: 'bg-[#111111]' },
+      { labelKey: 'landing.wfCogsPkg', value: -1548000, type: 'cost', barColor: 'bg-[#CBD5E1]' },
+      { labelKey: 'landing.wfMetaAds', value: -642000, type: 'cost', barColor: 'bg-[#C7D2FE]' },
+      { labelKey: 'landing.wfCourierCod', value: -281500, type: 'cost', barColor: 'bg-[#F5C59A]' },
+      { labelKey: 'landing.wfReturnLoss', value: -214000, type: 'cost', barColor: 'bg-[#FCA5A5]', isReturn: true },
+      { labelKey: 'landing.wfFixedOp', value: -135000, type: 'cost', barColor: 'bg-[#E2E8F0]' },
     ],
   },
 }
@@ -84,9 +101,11 @@ function formatBDT(amount: number, showSign = false) {
 
 function CheckIcon() {
   return (
-    <svg className="h-5 w-5 shrink-0 text-tm-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-    </svg>
+    <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E9F7EC] text-[#15803D]">
+      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+      </svg>
+    </span>
   )
 }
 
@@ -94,25 +113,10 @@ export function Landing() {
   const { navigate, systemSettings } = useApp()
   const { t } = useTranslation()
 
-  const navLinks = [
-    { id: 'problem', label: t('landing.navProblem') },
-    { id: 'calculator', label: t('landing.navCalculator') },
-    { id: 'features', label: t('landing.navFeatures') },
-    { id: 'pricing', label: t('landing.navPricing') },
-    { id: 'faq', label: t('landing.navFaq') },
-  ] as const
-
-  const faqItems = [
-    { q: t('landing.faq1Q'), a: t('landing.faq1A') },
-    { q: t('landing.faq2Q'), a: t('landing.faq2A') },
-    { q: t('landing.faq3Q'), a: t('landing.faq3A') },
-    { q: t('landing.faq4Q'), a: t('landing.faq4A') },
-    { q: t('landing.faq5Q'), a: t('landing.faq5A') },
-  ]
-
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [activeNav, setActiveNav] = useState<SectionId>('problem')
   const [heroRange, setHeroRange] = useState<HeroRangeKey>('30d')
-  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(null)
+  const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
 
   // Live True Margin Calculator state
   const [orders, setOrders] = useState(CALC_DEFAULTS.orders)
@@ -122,17 +126,54 @@ export function Landing() {
   const [adSpend, setAdSpend] = useState(CALC_DEFAULTS.adSpend)
   const [deliveryFee, setDeliveryFee] = useState(CALC_DEFAULTS.deliveryFee)
 
+  const navLinks: { id: SectionId; label: string }[] = [
+    { id: 'problem', label: t('landing.navProblem') },
+    { id: 'calculator', label: t('landing.navCalculator') },
+    { id: 'features', label: t('landing.navFeatures') },
+    { id: 'pricing', label: t('landing.navPricing') },
+    { id: 'faq', label: t('landing.navFaq') },
+  ]
+
+  const faqItems = [
+    { q: t('landing.faq1Q'), a: t('landing.faq1A') },
+    { q: t('landing.faq2Q'), a: t('landing.faq2A') },
+    { q: t('landing.faq3Q'), a: t('landing.faq3A') },
+    { q: t('landing.faq4Q'), a: t('landing.faq4A') },
+    { q: t('landing.faq5Q'), a: t('landing.faq5A') },
+  ]
+
+  useEffect(() => {
+    const ids: SectionId[] = ['problem', 'calculator', 'features', 'pricing', 'faq']
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const id = entry.target.id as SectionId
+            if (ids.includes(id)) setActiveNav(id)
+          }
+        }
+      },
+      { rootMargin: '-35% 0px -50% 0px' },
+    )
+    ids.forEach((id) => {
+      const el = document.getElementById(id)
+      if (el) observer.observe(el)
+    })
+    return () => observer.disconnect()
+  }, [])
+
   const goToAuth = (mode: 'signin' | 'signup') => {
     setMobileMenuOpen(false)
     navigate('login', mode === 'signup' ? 'mode=signup' : undefined)
   }
 
-  const scrollToSection = (id: string) => {
+  const scrollToSection = (id: SectionId) => {
     setMobileMenuOpen(false)
+    setActiveNav(id)
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })
   }
 
-  // Hero waterfall calculations
+  // Hero bento & waterfall calculations
   const heroData = HERO_DATASETS[heroRange]
   const heroNetProfit = heroData.rows.reduce((sum, r) => sum + r.value, 0)
   const heroMarginPct = ((heroNetProfit / heroData.gross) * 100).toFixed(1)
@@ -161,19 +202,19 @@ export function Landing() {
   const healthTone =
     netProfit < 0
       ? {
-          text: 'text-tm-danger',
-          badge: 'bg-tm-danger/15 text-tm-danger',
+          text: 'text-[#DC2626]',
+          badge: 'bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]',
           label: t('landing.calcHealthLosing'),
         }
       : marginPct < 12
         ? {
-            text: 'text-tm-warning',
-            badge: 'bg-tm-warning/15 text-tm-warning',
+            text: 'text-[#B45309]',
+            badge: 'bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]',
             label: t('landing.calcHealthThin'),
           }
         : {
-            text: 'text-tm-success',
-            badge: 'bg-tm-success/15 text-tm-success',
+            text: 'text-[#15803D]',
+            badge: 'bg-[#E9F7EC] text-[#15803D] border border-[#95C997]',
             label: t('landing.calcHealthHealthy'),
           }
 
@@ -187,59 +228,74 @@ export function Landing() {
   }
 
   return (
-    <div className="min-h-screen bg-tm-bg text-tm-text antialiased selection:bg-tm-primary/30 selection:text-tm-text overflow-x-hidden">
-      {/* Ambient Top Background Glow */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[520px] bg-[radial-gradient(ellipse_65%_50%_at_50%_-10%,rgba(117,103,248,0.18),transparent_70%)]" />
-
+    <div className="min-h-screen bg-[#FFFFFF] text-[#111111] antialiased selection:bg-[#95C997]/45 selection:text-[#111111] overflow-x-hidden">
       {systemSettings.announcementEnabled && systemSettings.announcementText && (
-        <div className="border-b border-tm-primary/30 bg-tm-primary/15 px-4 py-2 text-center text-xs font-medium text-tm-text">
+        <div className="border-b border-[#111111]/10 bg-[#E9F7EC] px-4 py-2 text-center text-xs font-medium text-[#111111]">
           {systemSettings.announcementText}
         </div>
       )}
 
-      {/* ==================== 1. STICKY NAVBAR ==================== */}
-      <header className="sticky top-0 z-40 border-b border-tm-border/80 bg-tm-bg/85 backdrop-blur-md">
+      {/* ==================== 1. MINIMAL CONNECTED PILL NAVBAR ==================== */}
+      <header className="sticky top-0 z-40 border-b border-[#E5E7EB]/90 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8">
-          {/* Brand Logo */}
+          {/* Left: Brand Logo */}
           <button
             type="button"
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             className="flex items-center text-left rounded-lg focus:outline-none"
           >
-            <Logo size="md" showSubtitle />
+            <Logo size="md" tone="light" />
           </button>
 
-          {/* Desktop Navigation Links */}
-          <nav className="hidden md:flex items-center gap-6 lg:gap-7 text-sm font-medium text-tm-muted">
-            {navLinks.map((link) => (
-              <a
-                key={link.id}
-                href={`#${link.id}`}
-                onClick={(e) => {
-                  e.preventDefault()
-                  scrollToSection(link.id)
-                }}
-                className="hover:text-tm-text transition-colors whitespace-nowrap"
-              >
-                {link.label}
-              </a>
-            ))}
+          {/* Center: Connected Thin-Bordered Pill Navigation */}
+          <nav
+            aria-label="Primary"
+            className="hidden md:inline-flex items-center rounded-full border border-[#111111] bg-white p-0.5 divide-x divide-[#111111]/15"
+          >
+            {navLinks.map((link) => {
+              const active = activeNav === link.id
+              return (
+                <a
+                  key={link.id}
+                  href={`#${link.id}`}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    scrollToSection(link.id)
+                  }}
+                  className={`inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
+                    active
+                      ? 'bg-[#111111] text-white'
+                      : 'text-[#111111]/80 hover:bg-[#F8F9FA] hover:text-[#111111]'
+                  }`}
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      active ? 'bg-[#95C997]' : 'border border-[#111111]/60 bg-transparent'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  {link.label}
+                </a>
+              )
+            })}
           </nav>
 
-          {/* Desktop Auth / CTA Buttons */}
+          {/* Right: EN | বাং Toggle + Circular Sign In Icon Button */}
           <div className="hidden md:flex items-center gap-2.5">
-            <LanguageToggle size="sm" />
+            <LanguageToggle size="sm" tone="light" />
             <button
               type="button"
               onClick={() => goToAuth('signin')}
-              className="rounded-lg px-3.5 py-2 text-sm font-medium text-tm-muted hover:text-tm-text hover:bg-tm-elevated/60 transition-colors whitespace-nowrap"
+              title={t('landing.navSignIn')}
+              aria-label={t('landing.navSignIn')}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#111111] bg-white text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
             >
-              {t('landing.navSignIn')}
+              <User className="h-4 w-4" strokeWidth={1.8} />
             </button>
             <button
               type="button"
               onClick={() => goToAuth('signup')}
-              className="rounded-lg bg-tm-primary px-4 py-2 text-sm font-semibold text-white shadow-[0_0_40px_-12px_rgba(117,103,248,0.35)] hover:bg-tm-primary/90 transition-all whitespace-nowrap"
+              className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#262626] transition-colors whitespace-nowrap"
             >
               {t('landing.navStartFree')}
             </button>
@@ -247,58 +303,56 @@ export function Landing() {
 
           {/* Mobile Controls: Toggle + Hamburger */}
           <div className="flex items-center gap-2 md:hidden">
-            <LanguageToggle size="sm" />
+            <LanguageToggle size="sm" tone="light" />
             <button
               type="button"
               aria-label="Toggle Menu"
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((o) => !o)}
-              className="rounded-lg border border-tm-border bg-tm-card p-2 text-tm-muted hover:text-tm-text"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#111111] bg-white text-[#111111]"
             >
-              {mobileMenuOpen ? (
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              ) : (
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
-                </svg>
-              )}
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
           </div>
         </div>
 
-        {/* Mobile Dropdown Menu */}
+        {/* Mobile Dropdown Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-tm-border bg-tm-surface px-4 pb-5 pt-3">
-            <nav className="flex flex-col space-y-2 text-sm font-medium text-tm-muted">
-              {navLinks.map((link) => (
-                <button
-                  key={link.id}
-                  type="button"
-                  onClick={() => scrollToSection(link.id)}
-                  className="rounded-lg px-3 py-2 text-left hover:bg-tm-card hover:text-tm-text"
-                >
-                  {link.label}
-                </button>
-              ))}
+          <div className="md:hidden border-t border-[#E5E7EB] bg-white px-4 pb-5 pt-3 shadow-lg">
+            <nav className="flex flex-col space-y-1.5 text-sm font-medium">
+              {navLinks.map((link) => {
+                const active = activeNav === link.id
+                return (
+                  <button
+                    key={link.id}
+                    type="button"
+                    onClick={() => scrollToSection(link.id)}
+                    className={`flex items-center gap-2.5 rounded-full px-3.5 py-2 text-left transition-colors ${
+                      active ? 'bg-[#111111] text-white' : 'text-[#111111]/80 hover:bg-[#F8F9FA]'
+                    }`}
+                  >
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        active ? 'bg-[#95C997]' : 'border border-[#111111]/50'
+                      }`}
+                    />
+                    {link.label}
+                  </button>
+                )
+              })}
             </nav>
-            <div className="mt-4 flex flex-col gap-2.5 border-t border-tm-border pt-4">
-              <div className="flex items-center justify-between px-1 pb-1">
-                <span className="text-xs text-tm-muted">EN / বাংলা</span>
-                <LanguageToggle size="sm" />
-              </div>
+            <div className="mt-4 flex flex-col gap-2.5 border-t border-[#E5E7EB] pt-4">
               <button
                 type="button"
                 onClick={() => goToAuth('signin')}
-                className="w-full rounded-lg border border-tm-border bg-tm-card py-2.5 text-sm font-medium text-tm-text"
+                className="w-full rounded-full border border-[#111111] bg-white py-2.5 text-sm font-medium text-[#111111]"
               >
                 {t('landing.navSignIn')}
               </button>
               <button
                 type="button"
                 onClick={() => goToAuth('signup')}
-                className="w-full rounded-lg bg-tm-primary py-2.5 text-sm font-semibold text-white"
+                className="w-full rounded-full bg-[#111111] py-2.5 text-sm font-semibold text-white"
               >
                 {t('landing.navStartFree')}
               </button>
@@ -308,212 +362,377 @@ export function Landing() {
       </header>
 
       <main>
-        {/* ==================== 2. HERO SECTION ==================== */}
-        <section className="relative pt-14 pb-20 sm:pt-20 sm:pb-24 lg:pt-24">
+        {/* ==================== 2. CENTERED EDITORIAL HERO ==================== */}
+        <section className="pt-10 pb-8 sm:pt-14 sm:pb-10 lg:pt-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
-              {/* Left Copy Column */}
-              <div className="lg:col-span-6">
-                <div className="inline-flex items-center gap-2 rounded-full border border-tm-primary/30 bg-tm-primary/10 px-3.5 py-1.5 text-xs font-medium text-tm-primary mb-6">
-                  <span className="h-1.5 w-1.5 rounded-full bg-tm-success animate-pulse" />
-                  {t('landing.heroBadge')}
-                </div>
+            <div className="mx-auto max-w-3xl text-center relative">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#111111]/15 bg-[#F8F9FA] px-3.5 py-1 text-xs font-medium text-[#111111]/80 mb-5">
+                <span className="h-2 w-2 rounded-full bg-[#95C997]" />
+                {t('landing.heroBadge')}
+              </div>
 
-                <h1 className="text-4xl font-extrabold tracking-tight text-tm-text sm:text-5xl lg:text-[52px] lg:leading-[1.12]">
-                  {t('landing.heroHeadline1')}
-                  <br />
-                  <span className="bg-gradient-to-r from-tm-text via-tm-blue to-tm-primary bg-clip-text text-transparent">
-                    {t('landing.heroHeadline2')}
+              <h1 className="text-[38px] leading-[1.12] font-extrabold tracking-[-0.03em] text-[#111111] sm:text-5xl lg:text-[56px] lg:leading-[1.1]">
+                {t('landing.heroLine1')}{' '}
+                <span className="relative inline-block whitespace-nowrap">
+                  <span className="relative z-10 inline-block rounded-full bg-[#95C997]/55 px-4 py-0.5 text-[#111111]">
+                    {t('landing.heroHighlight')}
                   </span>
-                </h1>
-
-                <p className="mt-5 max-w-xl text-base leading-relaxed text-tm-muted sm:text-lg">
-                  {t('landing.heroDescBefore')}
-                  <strong className="text-tm-text font-medium">{t('landing.heroDescCouriers')}</strong>
-                  {t('landing.heroDescAfter')}
-                </p>
-
-                {/* Hero CTAs */}
-                <div className="mt-8 flex flex-col gap-3.5 sm:flex-row sm:items-center">
-                  <button
-                    type="button"
-                    onClick={() => goToAuth('signup')}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-tm-primary px-6 py-3.5 text-sm font-semibold text-white shadow-[0_0_40px_-12px_rgba(117,103,248,0.35)] hover:bg-tm-primary/90 transition-all"
+                  {/* Subtle hand-drawn sage sparkle */}
+                  <svg
+                    className="pointer-events-none absolute -top-3 -right-5 h-6 w-6 text-[#95C997]"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    aria-hidden="true"
                   >
-                    {t('landing.heroCtaPrimary')}
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollToSection('calculator')}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl border border-tm-border bg-tm-card px-6 py-3.5 text-sm font-semibold text-tm-text hover:bg-tm-elevated transition-colors"
-                  >
-                    <svg className="h-4 w-4 text-tm-blue" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
-                      />
-                    </svg>
-                    {t('landing.heroCtaSecondary')}
-                  </button>
-                </div>
+                    <path strokeLinecap="round" d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18" />
+                  </svg>
+                </span>{' '}
+                <br className="hidden sm:inline" />
+                {t('landing.heroLine3')}
+              </h1>
 
-                {/* Trust Strip: Supported Couriers */}
-                <div className="mt-10 border-t border-tm-border/70 pt-6">
-                  <p className="text-xs font-medium uppercase tracking-wider text-tm-subtle mb-3">
-                    {t('landing.heroTrustLabel')}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-tm-border bg-tm-surface px-3 py-1.5 text-xs font-semibold text-tm-text">
-                      <span className="h-2 w-2 rounded-full bg-tm-success" /> Steadfast
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-tm-border bg-tm-surface px-3 py-1.5 text-xs font-semibold text-tm-text">
-                      <span className="h-2 w-2 rounded-full bg-tm-danger" /> Pathao
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-tm-border bg-tm-surface px-3 py-1.5 text-xs font-semibold text-tm-text">
-                      <span className="h-2 w-2 rounded-full bg-tm-warning" /> RedX
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-tm-border bg-tm-surface px-3 py-1.5 text-xs font-semibold text-tm-text">
-                      <span className="h-2 w-2 rounded-full bg-tm-blue" /> Paperfly
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-tm-border/60 bg-tm-card/60 px-3 py-1.5 text-xs font-medium text-tm-muted">
-                      {t('landing.heroCsvBadge')}
-                    </span>
+              <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#525866] sm:text-[17px]">
+                {t('landing.heroSubtitle')}
+              </p>
+
+              {/* Tiny downward hand-drawn dashed arrow */}
+              <div className="mt-5 flex justify-center" aria-hidden="true">
+                <svg className="h-9 w-9 text-[#111111]/60" viewBox="0 0 36 36" fill="none">
+                  <path
+                    d="M18 3C16.5 11 19.5 19 18 29"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeDasharray="3.5 3.5"
+                  />
+                  <path
+                    d="M13 24.5L18 30L23 24.5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              </div>
+            </div>
+
+            {/* ==================== 3. MAIN 2-COLUMN BENTO SHOWCASE ==================== */}
+            <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
+              {/* LEFT BENTO CARD (Warm Peach #F5C59A outer frame) */}
+              <div className="lg:col-span-5 rounded-3xl bg-[#F5C59A] p-4 sm:p-5 border border-[#111111]/10 flex flex-col">
+                <div className="flex-1 rounded-2xl bg-white p-5 sm:p-6 border border-[#111111]/10 shadow-[0_8px_24px_-12px_rgba(17,17,17,0.12)] flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-lg sm:text-xl font-bold tracking-tight text-[#111111]">
+                        {t('landing.bentoLeftTitle')}
+                      </h2>
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#95C997] ring-4 ring-[#E9F7EC]" />
+                    </div>
+                    <p className="mt-1 text-xs sm:text-sm text-[#525866]">{t('landing.bentoLeftSub')}</p>
+                  </div>
+
+                  {/* Two side-by-side soft pastel mini-cards */}
+                  <div className="mt-6 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                    {/* Mini Card 1: Mint Green + Geometric Grid */}
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('features')}
+                      className="group relative overflow-hidden rounded-2xl border border-[#95C997]/60 bg-[#EAF7EE] p-4 text-left transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[168px]"
+                    >
+                      <svg
+                        className="pointer-events-none absolute inset-0 h-full w-full opacity-40 text-[#95C997]"
+                        xmlns="http://www.w3.org/2000/svg"
+                        aria-hidden="true"
+                      >
+                        <defs>
+                          <pattern id="mintGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+                            <path d="M 22 0 L 0 0 0 22" fill="none" stroke="currentColor" strokeWidth="0.8" />
+                          </pattern>
+                        </defs>
+                        <rect width="100%" height="100%" fill="url(#mintGrid)" />
+                      </svg>
+                      <div className="relative">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-[#111111]/10 text-[#15803D] text-xs font-bold">
+                          API
+                        </span>
+                        <h3 className="mt-3 text-sm font-bold text-[#111111] leading-snug">
+                          {t('landing.bentoCard1Title')}
+                        </h3>
+                        <p className="mt-1 text-xs text-[#3F4B43]">{t('landing.bentoCard1Sub')}</p>
+                      </div>
+                      <span className="relative mt-4 inline-flex items-center text-xs font-semibold text-[#111111] group-hover:underline">
+                        {t('landing.bentoCard1Link')}
+                      </span>
+                    </button>
+
+                    {/* Mini Card 2: Soft Lavender + Diamond Grid */}
+                    <button
+                      type="button"
+                      onClick={() => scrollToSection('calculator')}
+                      className="group relative overflow-hidden rounded-2xl border border-[#C7D2FE]/80 bg-[#EEF2FF] p-4 text-left transition-transform hover:-translate-y-0.5 flex flex-col justify-between min-h-[168px]"
+                    >
+                      <svg
+                        className="pointer-events-none absolute inset-0 h-full w-full opacity-45 text-[#A5B4FC]"
+                        xmlns="http://www.w3.org/2000/svg"
+                        aria-hidden="true"
+                      >
+                        <defs>
+                          <pattern id="lavenderDiamonds" width="24" height="24" patternUnits="userSpaceOnUse">
+                            <path d="M12 0 L24 12 L12 24 L0 12 Z" fill="none" stroke="currentColor" strokeWidth="0.8" />
+                          </pattern>
+                        </defs>
+                        <rect width="100%" height="100%" fill="url(#lavenderDiamonds)" />
+                      </svg>
+                      <div className="relative">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-white border border-[#111111]/10 text-[#4338CA] text-xs font-bold">
+                          CSV
+                        </span>
+                        <h3 className="mt-3 text-sm font-bold text-[#111111] leading-snug">
+                          {t('landing.bentoCard2Title')}
+                        </h3>
+                        <p className="mt-1 text-xs text-[#434866]">{t('landing.bentoCard2Sub')}</p>
+                      </div>
+                      <span className="relative mt-4 inline-flex items-center text-xs font-semibold text-[#111111] group-hover:underline">
+                        {t('landing.bentoCard2Link')}
+                      </span>
+                    </button>
                   </div>
                 </div>
               </div>
 
-              {/* Right Interactive Visual: TrueMargin™ Profit Waterfall Card */}
-              <div className="lg:col-span-6">
-                <div className="rounded-2xl border border-tm-border bg-tm-card p-5 sm:p-6 shadow-[0_8px_30px_rgba(0,0,0,0.35)] relative overflow-hidden">
-                  {/* Subtle Top Accent Line */}
-                  <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-tm-primary/70 to-transparent" />
+              {/* RIGHT BENTO CARD (Soft cool gray/lavender surface + floating P&L widgets) */}
+              <div className="lg:col-span-7 rounded-3xl border border-[#E5E7EB] bg-gradient-to-br from-[#F8F9FA] via-[#F2F4F8] to-[#EAF0FF] p-5 sm:p-7 relative overflow-hidden flex flex-col justify-between min-h-[340px]">
+                {/* Subtle architectural dot backdrop */}
+                <div
+                  className="pointer-events-none absolute inset-0 opacity-45"
+                  style={{
+                    backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
+                    backgroundSize: '20px 20px',
+                  }}
+                />
 
-                  {/* Card Header with Working Date Range Tabs */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tm-border pb-4">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-tm-text">{t('landing.wfCardTitle')}</span>
-                        <span className="rounded-md bg-tm-success/15 px-2 py-0.5 font-mono text-[11px] font-medium text-tm-success">
-                          {t('landing.wfCardBadge')}
-                        </span>
-                      </div>
-                      <p className="text-xs text-tm-subtle mt-0.5">{t('landing.wfCardSubtitle')}</p>
-                    </div>
-
-                    {/* Date Range Switcher */}
-                    <div className="inline-flex rounded-lg border border-tm-border bg-tm-surface p-1 text-xs font-medium" role="tablist" aria-label="Date range">
-                      {(['7d', '30d', '90d'] as const).map((key) => {
-                        const active = heroRange === key
-                        return (
-                          <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={active}
-                            onClick={() => setHeroRange(key)}
-                            className={
-                              active
-                                ? 'rounded-md px-2.5 py-1 bg-tm-primary text-white transition-colors'
-                                : 'rounded-md px-2.5 py-1 text-tm-muted hover:text-tm-text transition-colors'
-                            }
-                          >
-                            {key.toUpperCase()}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Top Summary KPIs */}
-                  <div className="mt-4 grid grid-cols-3 gap-3">
-                    <div className="rounded-xl border border-tm-border/80 bg-tm-surface/80 p-3">
-                      <p className="text-[11px] text-tm-muted">{t('landing.wfDeliveredOrders')}</p>
-                      <p className="mt-1 font-mono text-base sm:text-lg font-bold text-tm-text tabular-nums">
-                        {heroData.delivered}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-tm-border/80 bg-tm-surface/80 p-3">
-                      <p className="text-[11px] text-tm-muted">{t('landing.wfReturnRate')}</p>
-                      <p className="mt-1 font-mono text-base sm:text-lg font-bold text-tm-warning tabular-nums">
-                        {heroData.returnRate}
-                      </p>
-                    </div>
-                    <div className="rounded-xl border border-tm-success/30 bg-tm-success/10 p-3">
-                      <p className="text-[11px] text-tm-success">{t('landing.wfNetMargin')}</p>
-                      <p className="mt-1 font-mono text-base sm:text-lg font-bold text-tm-success tabular-nums">
-                        {heroMarginPct}%
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Waterfall Breakdown Rows */}
-                  <div className="mt-5 space-y-3">
-                    {heroData.rows.map((row) => {
-                      const pct = Math.max(4, Math.round((Math.abs(row.value) / heroData.gross) * 100))
-                      const textColor =
-                        row.type === 'gross'
-                          ? 'text-tm-text font-semibold'
-                          : row.isReturn
-                            ? 'text-tm-danger'
-                            : 'text-tm-muted'
+                {/* Top Floating Row: Range Switcher + "Live BDT P&L ★" pill */}
+                <div className="relative flex flex-wrap items-center justify-between gap-3">
+                  <div
+                    className="inline-flex rounded-full border border-[#111111]/15 bg-white p-1 text-[11px] font-semibold shadow-xs"
+                    role="tablist"
+                    aria-label="Preview range"
+                  >
+                    {(['7d', '30d', '90d'] as const).map((key) => {
+                      const active = heroRange === key
                       return (
-                        <div key={row.labelKey}>
-                          <div className="flex items-center justify-between text-xs mb-1">
-                            <span className="text-tm-muted">{t(row.labelKey)}</span>
-                            <span className={`font-mono tabular-nums ${textColor}`}>{formatBDT(row.value)}</span>
-                          </div>
-                          <div className="h-2 w-full rounded-full bg-tm-surface overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${row.color} transition-all duration-500`}
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                        </div>
+                        <button
+                          key={key}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setHeroRange(key)}
+                          className={`rounded-full px-3 py-1 transition-colors ${
+                            active ? 'bg-[#111111] text-white' : 'text-[#525866] hover:text-[#111111]'
+                          }`}
+                        >
+                          {key.toUpperCase()}
+                        </button>
                       )
                     })}
                   </div>
 
-                  {/* Bottom True Net Profit Highlight */}
-                  <div className="mt-5 flex items-center justify-between rounded-xl border border-tm-success/35 bg-gradient-to-r from-tm-success/15 via-tm-success/5 to-transparent p-4">
-                    <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-tm-success">{t('landing.wfTrueNetProfit')}</p>
-                      <p className="text-[11px] text-tm-muted mt-0.5">{t('landing.wfCashLeft')}</p>
+                  <div className="inline-flex items-center gap-1.5 rounded-full border border-[#111111]/15 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#111111] shadow-sm">
+                    <span>{t('landing.bentoRightBadge')}</span>
+                    <span className="text-[#15803D]" aria-hidden="true">
+                      ★
+                    </span>
+                  </div>
+                </div>
+
+                {/* Middle: Layered Floating White Dashboard Widgets */}
+                <div className="relative my-6 grid grid-cols-1 gap-4 sm:grid-cols-2 items-end">
+                  {/* Left Floating Card: Return & COD Loss */}
+                  <div className="rounded-2xl border border-[#111111]/10 bg-white p-4 sm:p-5 shadow-[0_14px_34px_-14px_rgba(17,17,17,0.14)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[#525866]">{t('landing.bentoLossTitle')}</span>
+                      <span className="rounded-full bg-[#FEF2F2] border border-[#FECACA] px-2.5 py-0.5 text-[10px] font-semibold text-[#B91C1C] whitespace-nowrap">
+                        {t('landing.bentoLossTag')}
+                      </span>
                     </div>
-                    <div className="text-right">
-                      <p className="font-mono text-2xl sm:text-3xl font-bold text-tm-success tabular-nums">
-                        {formatBDT(heroNetProfit)}
-                      </p>
+                    <p className="mt-2.5 font-mono text-2xl sm:text-[26px] font-bold tracking-tight text-[#111111] tabular-nums">
+                      {formatBDT(heroData.lossTotal)}
+                    </p>
+                    <p className="mt-1.5 text-[11px] text-[#6B7280]">{t('landing.bentoLossSub')}</p>
+                    <div className="mt-3.5 flex flex-wrap gap-1.5">
+                      <span className="rounded-full bg-[#F8F9FA] border border-[#E5E7EB] px-2 py-0.5 text-[10px] font-medium text-[#111111]">
+                        Steadfast
+                      </span>
+                      <span className="rounded-full bg-[#F8F9FA] border border-[#E5E7EB] px-2 py-0.5 text-[10px] font-medium text-[#111111]">
+                        Pathao
+                      </span>
+                      <span className="rounded-full bg-[#F8F9FA] border border-[#E5E7EB] px-2 py-0.5 text-[10px] font-medium text-[#111111]">
+                        RedX
+                      </span>
                     </div>
                   </div>
+
+                  {/* Right Floating Card: True Net Profit + Sage Green Vertical Bar Chart */}
+                  <div className="rounded-2xl border border-[#111111]/10 bg-white p-4 sm:p-5 shadow-[0_14px_34px_-14px_rgba(17,17,17,0.14)]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-medium text-[#525866]">{t('landing.bentoProfitTitle')}</span>
+                      <span className="rounded-full bg-[#E9F7EC] border border-[#95C997] px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#15803D] whitespace-nowrap">
+                        ↑ {heroMarginPct}%
+                      </span>
+                    </div>
+                    <p className="mt-2.5 font-mono text-2xl sm:text-[28px] font-bold tracking-tight text-[#111111] tabular-nums">
+                      {formatBDT(heroNetProfit)}
+                    </p>
+
+                    {/* Clean Sage-Green Vertical Bar Chart */}
+                    <div className="mt-4 flex h-14 items-end gap-2" aria-hidden="true">
+                      {heroData.bars.map((pct, i) => (
+                        <div
+                          key={i}
+                          className={`flex-1 rounded-t-md transition-all duration-500 ${
+                            i === heroData.bars.length - 1
+                              ? 'bg-[#2E8B57]'
+                              : i >= 2
+                                ? 'bg-[#95C997]'
+                                : 'bg-[#D8F0DC]'
+                          }`}
+                          style={{ height: `${pct}%` }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Bottom-right solid black pill CTA */}
+                <div className="relative flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs font-medium text-[#525866]">
+                    {t('landing.wfDeliveredOrders')}: <strong className="font-mono text-[#111111]">{heroData.delivered}</strong> ·{' '}
+                    {t('landing.wfReturnRate')}: <strong className="font-mono text-[#111111]">{heroData.returnRate}</strong>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => goToAuth('signup')}
+                    className="ml-auto rounded-full bg-[#111111] px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-[#262626] transition-all shadow-sm whitespace-nowrap"
+                  >
+                    {t('landing.bentoCta')}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* ==================== 4. BOTTOM 3-COLUMN EDITORIAL STRIP ==================== */}
+            <div className="mt-5 grid grid-cols-1 gap-5 md:grid-cols-3 lg:gap-6">
+              {/* Left Column: Bold heading + warm-peach underline + black Watch Demo pill */}
+              <div className="rounded-3xl border border-[#E5E7EB] bg-[#F8F9FA] p-6 sm:p-7 flex flex-col justify-between">
+                <div>
+                  <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-[#111111] leading-snug">
+                    {t('landing.stripHeadingBefore')}
+                    <span className="relative inline-block">
+                      <span className="relative z-10">{t('landing.stripHeadingUnderline')}</span>
+                      <span
+                        className="absolute left-0 right-0 -bottom-0.5 h-2 rounded-full bg-[#F5C59A]"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </h2>
+                  <p className="mt-3 text-sm text-[#525866] leading-relaxed">{t('landing.stripSubtext')}</p>
+                </div>
+                <div className="mt-6">
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('calculator')}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-[#262626] transition-colors"
+                  >
+                    {t('landing.stripWatchDemo')}
+                  </button>
+                </div>
+              </div>
+
+              {/* Middle Column: Compact rounded highlight card with "NEW!" + sage curved backing */}
+              <div className="relative overflow-hidden rounded-3xl border border-[#E5E7EB] bg-[#F8F9FA] p-6 sm:p-7 flex flex-col justify-between">
+                {/* Sage-green curved backing SVG */}
+                <svg
+                  className="pointer-events-none absolute -right-8 -bottom-10 h-44 w-56 text-[#95C997]/40"
+                  viewBox="0 0 220 180"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M40 160C10 120 35 45 105 28C165 13 215 62 205 125C195 180 80 195 40 160Z" />
+                </svg>
+
+                <div className="relative">
+                  <span className="inline-block -rotate-3 rounded-full border border-[#111111] bg-[#95C997] px-3 py-0.5 font-mono text-[11px] font-bold tracking-wide text-[#111111]">
+                    {t('landing.stripNewTag')}
+                  </span>
+                  <h3 className="mt-4 text-lg sm:text-xl font-bold tracking-tight text-[#111111] leading-snug">
+                    {t('landing.stripMidTitle')}
+                  </h3>
+                </div>
+                <p className="relative mt-3 text-sm text-[#525866] leading-relaxed">{t('landing.stripMidBody')}</p>
+              </div>
+
+              {/* Right Column: Overlapping soft lavender & mint circles + 58% stat */}
+              <div className="rounded-3xl border border-[#E5E7EB] bg-[#F8F9FA] p-6 sm:p-7 flex flex-col justify-between">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="font-mono text-4xl sm:text-5xl font-extrabold tracking-tight text-[#111111] tabular-nums">
+                      {t('landing.stripStatPct')}
+                    </div>
+                    <p className="mt-1.5 text-xs sm:text-sm font-medium text-[#525866] max-w-[170px] leading-snug">
+                      {t('landing.stripStatTitle')}
+                    </p>
+                  </div>
+
+                  {/* Nested Overlapping Circles: Soft Lavender & Mint */}
+                  <div className="relative flex h-28 w-36 shrink-0 items-center justify-end" aria-hidden="true">
+                    <div className="absolute left-0 top-1 flex h-24 w-24 flex-col items-center justify-center rounded-full border border-[#C7D2FE] bg-[#EAF0FF] text-center p-1">
+                      <span className="text-[9px] font-semibold text-[#4338CA] leading-tight">
+                        {t('landing.stripCircleZero')}
+                      </span>
+                      <span className="mt-0.5 font-mono text-[11px] font-bold text-[#111111]">
+                        {t('landing.stripCircleZeroAmt')}
+                      </span>
+                    </div>
+                    <div className="relative z-10 flex h-20 w-20 flex-col items-center justify-center rounded-full border border-[#95C997] bg-[#E9F7EC] text-center p-1 shadow-xs">
+                      <span className="text-[9px] font-semibold text-[#15803D] leading-tight">
+                        {t('landing.stripCircleTwenty')}
+                      </span>
+                      <span className="mt-0.5 font-mono text-[11px] font-bold text-[#111111]">
+                        {t('landing.stripCircleTwentyAmt')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-[#E5E7EB] pt-3 text-[11px] text-[#525866]">
+                  <span>{t('landing.stripCircleZero')}: {t('landing.stripCircleZeroAmt')}</span>
+                  <span className="font-semibold text-[#B91C1C]">
+                    {t('landing.stripCircleTwenty')}: {t('landing.stripCircleTwentyAmt')}
+                  </span>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ==================== 3. THE PROBLEM SECTION ==================== */}
-        <section id="problem" className="border-t border-tm-border/60 bg-tm-surface/50 py-20 sm:py-24">
+        {/* ==================== 5. THE PROBLEM SECTION ==================== */}
+        <section id="problem" className="border-t border-[#E5E7EB] bg-[#F8F9FA] py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-tm-danger">
+              <span className="inline-block rounded-full border border-[#111111]/15 bg-white px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#B91C1C]">
                 {t('landing.probEyebrow')}
               </span>
-              <h2 className="mt-2.5 text-3xl font-bold tracking-tight text-tm-text sm:text-4xl">
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
                 {t('landing.probTitle')}
               </h2>
-              <p className="mt-3 text-base text-tm-muted">
-                {t('landing.probDesc')}
-              </p>
+              <p className="mt-3 text-base text-[#525866] leading-relaxed">{t('landing.probDesc')}</p>
             </div>
 
             <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-3">
               {/* Pain Card 1 */}
-              <div className="rounded-2xl border border-tm-border bg-tm-card p-6 hover:border-tm-danger/50 transition-colors">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-tm-danger/15 text-tm-danger">
+              <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 hover:border-[#111111]/40 transition-colors">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#FEE2E2] text-[#B91C1C]">
                   <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path
                       strokeLinecap="round"
@@ -522,18 +741,16 @@ export function Landing() {
                     />
                   </svg>
                 </div>
-                <h3 className="mt-5 text-lg font-semibold text-tm-text">{t('landing.prob1Title')}</h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-tm-muted">
-                  {t('landing.prob1Body')}
-                </p>
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-tm-danger/10 px-2.5 py-1 font-mono text-xs text-tm-danger">
+                <h3 className="mt-5 text-lg font-bold text-[#111111]">{t('landing.prob1Title')}</h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#525866]">{t('landing.prob1Body')}</p>
+                <div className="mt-4 inline-flex items-center rounded-full bg-[#FEF2F2] border border-[#FECACA] px-3 py-1 font-mono text-xs font-medium text-[#B91C1C]">
                   {t('landing.prob1Stat')}
                 </div>
               </div>
 
               {/* Pain Card 2 */}
-              <div className="rounded-2xl border border-tm-border bg-tm-card p-6 hover:border-tm-warning/50 transition-colors">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-tm-warning/15 text-tm-warning">
+              <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 hover:border-[#111111]/40 transition-colors">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F5C59A]/45 text-[#9A3412]">
                   <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path
                       strokeLinecap="round"
@@ -542,27 +759,23 @@ export function Landing() {
                     />
                   </svg>
                 </div>
-                <h3 className="mt-5 text-lg font-semibold text-tm-text">{t('landing.prob2Title')}</h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-tm-muted">
-                  {t('landing.prob2Body')}
-                </p>
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-tm-warning/10 px-2.5 py-1 font-mono text-xs text-tm-warning">
+                <h3 className="mt-5 text-lg font-bold text-[#111111]">{t('landing.prob2Title')}</h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#525866]">{t('landing.prob2Body')}</p>
+                <div className="mt-4 inline-flex items-center rounded-full bg-[#FFF7ED] border border-[#FED7AA] px-3 py-1 font-mono text-xs font-medium text-[#9A3412]">
                   {t('landing.prob2Stat')}
                 </div>
               </div>
 
               {/* Pain Card 3 */}
-              <div className="rounded-2xl border border-tm-border bg-tm-card p-6 hover:border-tm-primary/50 transition-colors">
-                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-tm-primary/15 text-tm-primary">
+              <div className="rounded-3xl border border-[#E5E7EB] bg-white p-6 hover:border-[#111111]/40 transition-colors">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#EAF0FF] text-[#3730A3]">
                   <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6" />
                   </svg>
                 </div>
-                <h3 className="mt-5 text-lg font-semibold text-tm-text">{t('landing.prob3Title')}</h3>
-                <p className="mt-2.5 text-sm leading-relaxed text-tm-muted">
-                  {t('landing.prob3Body')}
-                </p>
-                <div className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-tm-primary/10 px-2.5 py-1 font-mono text-xs text-tm-primary">
+                <h3 className="mt-5 text-lg font-bold text-[#111111]">{t('landing.prob3Title')}</h3>
+                <p className="mt-2.5 text-sm leading-relaxed text-[#525866]">{t('landing.prob3Body')}</p>
+                <div className="mt-4 inline-flex items-center rounded-full bg-[#EEF2FF] border border-[#C7D2FE] px-3 py-1 font-mono text-xs font-medium text-[#3730A3]">
                   {t('landing.prob3Stat')}
                 </div>
               </div>
@@ -570,25 +783,23 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ==================== 4. INTERACTIVE TRUE MARGIN CALCULATOR ==================== */}
-        <section id="calculator" className="border-t border-tm-border/60 py-20 sm:py-24">
+        {/* ==================== 6. INTERACTIVE TRUE MARGIN CALCULATOR ==================== */}
+        <section id="calculator" className="border-t border-[#E5E7EB] bg-white py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
               <div className="max-w-2xl">
-                <span className="font-mono text-xs font-semibold uppercase tracking-wider text-tm-blue">
+                <span className="inline-block rounded-full border border-[#95C997] bg-[#E9F7EC] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#15803D]">
                   {t('landing.calcEyebrow')}
                 </span>
-                <h2 className="mt-2 text-3xl font-bold tracking-tight text-tm-text sm:text-4xl">
+                <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
                   {t('landing.calcTitle')}
                 </h2>
-                <p className="mt-2.5 text-base text-tm-muted">
-                  {t('landing.calcDesc')}
-                </p>
+                <p className="mt-2.5 text-base text-[#525866]">{t('landing.calcDesc')}</p>
               </div>
               <button
                 type="button"
                 onClick={resetCalculator}
-                className="self-start sm:self-auto rounded-lg border border-tm-border bg-tm-card px-3.5 py-2 text-xs font-medium text-tm-muted hover:text-tm-text hover:bg-tm-elevated transition-colors"
+                className="self-start sm:self-auto rounded-full border border-[#111111]/20 bg-[#F8F9FA] px-4 py-2 text-xs font-semibold text-[#111111] hover:border-[#111111] transition-colors"
               >
                 {t('landing.calcReset')}
               </button>
@@ -596,14 +807,14 @@ export function Landing() {
 
             <div className="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12">
               {/* Left Column: Sliders & Inputs */}
-              <div className="lg:col-span-7 rounded-2xl border border-tm-border bg-tm-card p-6 sm:p-7 space-y-6">
+              <div className="lg:col-span-7 rounded-3xl border border-[#E5E7EB] bg-[#F8F9FA] p-6 sm:p-8 space-y-6">
                 {/* Input 1: Monthly Orders */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label htmlFor="calcOrders" className="text-sm font-medium text-tm-text">
+                    <label htmlFor="calcOrders" className="text-sm font-semibold text-[#111111]">
                       {t('landing.calcOrdersLabel')}
                     </label>
-                    <div className="flex items-center rounded-lg border border-tm-border bg-tm-surface px-2.5 py-1">
+                    <div className="flex items-center rounded-full border border-[#111111]/15 bg-white px-3 py-1">
                       <input
                         id="calcOrdersNum"
                         type="number"
@@ -611,9 +822,9 @@ export function Landing() {
                         max={10000}
                         value={orders}
                         onChange={(e) => setOrders(Number(e.target.value))}
-                        className="w-20 bg-transparent text-right font-mono text-sm font-semibold text-tm-text focus:outline-none tabular-nums"
+                        className="w-20 bg-transparent text-right font-mono text-sm font-semibold text-[#111111] focus:outline-none tabular-nums"
                       />
-                      <span className="ml-1 text-xs text-tm-subtle">{t('landing.calcOrdersUnit')}</span>
+                      <span className="ml-1 text-xs text-[#6B7280]">{t('landing.calcOrdersUnit')}</span>
                     </div>
                   </div>
                   <input
@@ -624,18 +835,18 @@ export function Landing() {
                     step={10}
                     value={orders}
                     onChange={(e) => setOrders(Number(e.target.value))}
-                    className="landing-range w-full"
+                    className="landing-range-light w-full"
                   />
                 </div>
 
                 {/* Input 2: Avg Selling Price */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label htmlFor="calcPrice" className="text-sm font-medium text-tm-text">
+                    <label htmlFor="calcPrice" className="text-sm font-semibold text-[#111111]">
                       {t('landing.calcPriceLabel')}
                     </label>
-                    <div className="flex items-center rounded-lg border border-tm-border bg-tm-surface px-2.5 py-1">
-                      <span className="mr-1 font-mono text-xs text-tm-subtle">৳</span>
+                    <div className="flex items-center rounded-full border border-[#111111]/15 bg-white px-3 py-1">
+                      <span className="mr-1 font-mono text-xs text-[#6B7280]">৳</span>
                       <input
                         id="calcPriceNum"
                         type="number"
@@ -643,7 +854,7 @@ export function Landing() {
                         max={20000}
                         value={price}
                         onChange={(e) => setPrice(Number(e.target.value))}
-                        className="w-20 bg-transparent text-right font-mono text-sm font-semibold text-tm-text focus:outline-none tabular-nums"
+                        className="w-20 bg-transparent text-right font-mono text-sm font-semibold text-[#111111] focus:outline-none tabular-nums"
                       />
                     </div>
                   </div>
@@ -655,18 +866,18 @@ export function Landing() {
                     step={50}
                     value={price}
                     onChange={(e) => setPrice(Number(e.target.value))}
-                    className="landing-range w-full"
+                    className="landing-range-light w-full"
                   />
                 </div>
 
                 {/* Input 3: COGS + Packaging */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label htmlFor="calcCogs" className="text-sm font-medium text-tm-text">
+                    <label htmlFor="calcCogs" className="text-sm font-semibold text-[#111111]">
                       {t('landing.calcCogsLabel')}
                     </label>
-                    <div className="flex items-center rounded-lg border border-tm-border bg-tm-surface px-2.5 py-1">
-                      <span className="mr-1 font-mono text-xs text-tm-subtle">৳</span>
+                    <div className="flex items-center rounded-full border border-[#111111]/15 bg-white px-3 py-1">
+                      <span className="mr-1 font-mono text-xs text-[#6B7280]">৳</span>
                       <input
                         id="calcCogsNum"
                         type="number"
@@ -674,7 +885,7 @@ export function Landing() {
                         max={15000}
                         value={cogs}
                         onChange={(e) => setCogs(Number(e.target.value))}
-                        className="w-20 bg-transparent text-right font-mono text-sm font-semibold text-tm-text focus:outline-none tabular-nums"
+                        className="w-20 bg-transparent text-right font-mono text-sm font-semibold text-[#111111] focus:outline-none tabular-nums"
                       />
                     </div>
                   </div>
@@ -686,17 +897,17 @@ export function Landing() {
                     step={10}
                     value={cogs}
                     onChange={(e) => setCogs(Number(e.target.value))}
-                    className="landing-range w-full"
+                    className="landing-range-light w-full"
                   />
                 </div>
 
                 {/* Input 4: Return Rate % */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label htmlFor="calcReturnRate" className="text-sm font-medium text-tm-text">
+                    <label htmlFor="calcReturnRate" className="text-sm font-semibold text-[#111111]">
                       {t('landing.calcReturnLabel')}
                     </label>
-                    <div className="flex items-center rounded-lg border border-tm-danger/40 bg-tm-danger/10 px-2.5 py-1">
+                    <div className="flex items-center rounded-full border border-[#FECACA] bg-[#FEF2F2] px-3 py-1">
                       <input
                         id="calcReturnRateNum"
                         type="number"
@@ -704,9 +915,9 @@ export function Landing() {
                         max={60}
                         value={returnRate}
                         onChange={(e) => setReturnRate(Number(e.target.value))}
-                        className="w-12 bg-transparent text-right font-mono text-sm font-semibold text-tm-danger focus:outline-none tabular-nums"
+                        className="w-12 bg-transparent text-right font-mono text-sm font-semibold text-[#B91C1C] focus:outline-none tabular-nums"
                       />
-                      <span className="ml-0.5 font-mono text-xs text-tm-danger">%</span>
+                      <span className="ml-0.5 font-mono text-xs text-[#B91C1C]">%</span>
                     </div>
                   </div>
                   <input
@@ -717,18 +928,18 @@ export function Landing() {
                     step={1}
                     value={returnRate}
                     onChange={(e) => setReturnRate(Number(e.target.value))}
-                    className="landing-range w-full"
+                    className="landing-range-light w-full"
                   />
                 </div>
 
                 {/* Input 5: Monthly Meta Ad Spend */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label htmlFor="calcAdSpend" className="text-sm font-medium text-tm-text">
+                    <label htmlFor="calcAdSpend" className="text-sm font-semibold text-[#111111]">
                       {t('landing.calcAdSpendLabel')}
                     </label>
-                    <div className="flex items-center rounded-lg border border-tm-border bg-tm-surface px-2.5 py-1">
-                      <span className="mr-1 font-mono text-xs text-tm-subtle">৳</span>
+                    <div className="flex items-center rounded-full border border-[#111111]/15 bg-white px-3 py-1">
+                      <span className="mr-1 font-mono text-xs text-[#6B7280]">৳</span>
                       <input
                         id="calcAdSpendNum"
                         type="number"
@@ -736,7 +947,7 @@ export function Landing() {
                         max={2000000}
                         value={adSpend}
                         onChange={(e) => setAdSpend(Number(e.target.value))}
-                        className="w-24 bg-transparent text-right font-mono text-sm font-semibold text-tm-text focus:outline-none tabular-nums"
+                        className="w-24 bg-transparent text-right font-mono text-sm font-semibold text-[#111111] focus:outline-none tabular-nums"
                       />
                     </div>
                   </div>
@@ -748,18 +959,18 @@ export function Landing() {
                     step={5000}
                     value={adSpend}
                     onChange={(e) => setAdSpend(Number(e.target.value))}
-                    className="landing-range w-full"
+                    className="landing-range-light w-full"
                   />
                 </div>
 
                 {/* Input 6: Avg Delivery Fee */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <label htmlFor="calcDelivery" className="text-sm font-medium text-tm-text">
+                    <label htmlFor="calcDelivery" className="text-sm font-semibold text-[#111111]">
                       {t('landing.calcDeliveryLabel')}
                     </label>
-                    <div className="flex items-center rounded-lg border border-tm-border bg-tm-surface px-2.5 py-1">
-                      <span className="mr-1 font-mono text-xs text-tm-subtle">৳</span>
+                    <div className="flex items-center rounded-full border border-[#111111]/15 bg-white px-3 py-1">
+                      <span className="mr-1 font-mono text-xs text-[#6B7280]">৳</span>
                       <input
                         id="calcDeliveryNum"
                         type="number"
@@ -767,7 +978,7 @@ export function Landing() {
                         max={300}
                         value={deliveryFee}
                         onChange={(e) => setDeliveryFee(Number(e.target.value))}
-                        className="w-16 bg-transparent text-right font-mono text-sm font-semibold text-tm-text focus:outline-none tabular-nums"
+                        className="w-16 bg-transparent text-right font-mono text-sm font-semibold text-[#111111] focus:outline-none tabular-nums"
                       />
                     </div>
                   </div>
@@ -779,18 +990,20 @@ export function Landing() {
                     step={5}
                     value={deliveryFee}
                     onChange={(e) => setDeliveryFee(Number(e.target.value))}
-                    className="landing-range w-full"
+                    className="landing-range-light w-full"
                   />
                 </div>
               </div>
 
-              {/* Right Column: Live Output Panel */}
-              <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-tm-border bg-tm-elevated/70 p-6 sm:p-7 shadow-[0_8px_30px_rgba(0,0,0,0.35)]">
+              {/* Right Column: Crisp White Output Card */}
+              <div className="lg:col-span-5 flex flex-col justify-between rounded-3xl border border-[#111111] bg-white p-6 sm:p-8 shadow-[0_14px_40px_-18px_rgba(17,17,17,0.16)]">
                 <div>
-                  <div className="flex items-center justify-between border-b border-tm-border pb-4">
+                  <div className="flex items-center justify-between border-b border-[#E5E7EB] pb-4">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-wider text-tm-muted">{t('landing.calcEstimateTitle')}</p>
-                      <p className="mt-0.5 font-mono text-xs text-tm-subtle">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#525866]">
+                        {t('landing.calcEstimateTitle')}
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-[#6B7280]">
                         {t('landing.calcDeliveredReturned', {
                           delivered: deliveredOrders.toLocaleString('en-IN'),
                           returned: returnedOrders.toLocaleString('en-IN'),
@@ -804,9 +1017,9 @@ export function Landing() {
 
                   {/* Primary Metric: True Net Profit */}
                   <div className="mt-6">
-                    <p className="text-xs font-medium text-tm-muted">{t('landing.calcNetProfitLabel')}</p>
+                    <p className="text-xs font-medium text-[#525866]">{t('landing.calcNetProfitLabel')}</p>
                     <div className="mt-1 flex items-baseline gap-3">
-                      <span className={`font-mono text-3xl sm:text-4xl font-bold tabular-nums ${healthTone.text}`}>
+                      <span className={`font-mono text-3xl sm:text-4xl font-extrabold tabular-nums ${healthTone.text}`}>
                         {formatBDT(netProfit)}
                       </span>
                       <span className={`font-mono text-sm font-semibold tabular-nums ${healthTone.text}`}>
@@ -815,93 +1028,93 @@ export function Landing() {
                     </div>
                   </div>
 
-                  {/* Visual Stacked Bar Breakdown */}
+                  {/* Stacked Pastel Bar Breakdown */}
                   <div className="mt-5">
-                    <div className="flex h-3 w-full overflow-hidden rounded-full bg-tm-surface">
+                    <div className="flex h-3.5 w-full overflow-hidden rounded-full bg-[#F1F5F9]">
                       <div
-                        className="bg-tm-blue transition-all duration-300"
+                        className="bg-[#94A3B8] transition-all duration-300"
                         style={{ width: `${(totalCogs / denom) * 100}%` }}
                         title={t('landing.calcLegendCogs')}
                       />
                       <div
-                        className="bg-tm-primary transition-all duration-300"
+                        className="bg-[#818CF8] transition-all duration-300"
                         style={{ width: `${(safeAdSpend / denom) * 100}%` }}
                         title={t('landing.calcLegendAds')}
                       />
                       <div
-                        className="bg-tm-warning transition-all duration-300"
+                        className="bg-[#F5C59A] transition-all duration-300"
                         style={{ width: `${(courierFees / denom) * 100}%` }}
                         title={t('landing.calcLegendCourier')}
                       />
                       <div
-                        className="bg-tm-danger transition-all duration-300"
+                        className="bg-[#FCA5A5] transition-all duration-300"
                         style={{ width: `${(returnLoss / denom) * 100}%` }}
                         title={t('landing.calcLegendReturns')}
                       />
                       <div
-                        className="bg-tm-success transition-all duration-300"
+                        className="bg-[#95C997] transition-all duration-300"
                         style={{ width: `${Math.max(0, netProfit / denom) * 100}%` }}
                         title={t('landing.calcLegendProfit')}
                       />
                     </div>
-                    <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-tm-muted">
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-tm-blue" />
+                    <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-[#525866]">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#94A3B8]" />
                         {t('landing.calcLegendCogs')}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-tm-primary" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#818CF8]" />
                         {t('landing.calcLegendAds')}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-tm-warning" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#F5C59A]" />
                         {t('landing.calcLegendCourier')}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-tm-danger" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#FCA5A5]" />
                         {t('landing.calcLegendReturns')}
                       </span>
-                      <span className="inline-flex items-center gap-1">
-                        <span className="h-2 w-2 rounded-full bg-tm-success" />
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#95C997]" />
                         {t('landing.calcLegendProfit')}
                       </span>
                     </div>
                   </div>
 
                   {/* Detailed Breakdown Table */}
-                  <div className="mt-6 space-y-3 border-t border-tm-border pt-5 text-sm">
+                  <div className="mt-6 space-y-3 border-t border-[#E5E7EB] pt-5 text-sm">
                     <div className="flex items-center justify-between">
-                      <span className="text-tm-muted">{t('landing.calcRowGross')}</span>
-                      <span className="font-mono font-semibold text-tm-text tabular-nums">{formatBDT(grossRevenue)}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-tm-muted">{t('landing.calcRowCogs')}</span>
-                      <span className="font-mono text-tm-text tabular-nums">{formatBDT(-totalCogs)}</span>
+                      <span className="text-[#525866]">{t('landing.calcRowGross')}</span>
+                      <span className="font-mono font-semibold text-[#111111] tabular-nums">{formatBDT(grossRevenue)}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-tm-muted">{t('landing.calcRowAds')}</span>
-                      <span className="font-mono text-tm-text tabular-nums">{formatBDT(-safeAdSpend)}</span>
+                      <span className="text-[#525866]">{t('landing.calcRowCogs')}</span>
+                      <span className="font-mono text-[#111111] tabular-nums">{formatBDT(-totalCogs)}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-tm-muted">{t('landing.calcRowCourierCod', { pct: codFeePct })}</span>
-                      <span className="font-mono text-tm-warning tabular-nums">{formatBDT(-courierFees)}</span>
+                      <span className="text-[#525866]">{t('landing.calcRowAds')}</span>
+                      <span className="font-mono text-[#111111] tabular-nums">{formatBDT(-safeAdSpend)}</span>
                     </div>
-                    <div className="flex items-center justify-between rounded-lg border border-tm-danger/30 bg-tm-danger/10 px-3 py-2">
-                      <span className="font-medium text-tm-danger">{t('landing.calcRowReturnLoss')}</span>
-                      <span className="font-mono font-semibold text-tm-danger tabular-nums">{formatBDT(-returnLoss)}</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[#525866]">{t('landing.calcRowCourierCod', { pct: codFeePct })}</span>
+                      <span className="font-mono text-[#B45309] tabular-nums">{formatBDT(-courierFees)}</span>
                     </div>
-                    <div className="flex items-center justify-between border-t border-tm-border pt-3">
-                      <span className="font-medium text-tm-muted">{t('landing.calcRowTotalCosts')}</span>
-                      <span className="font-mono font-semibold text-tm-text tabular-nums">{formatBDT(totalCosts)}</span>
+                    <div className="flex items-center justify-between rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2">
+                      <span className="font-medium text-[#B91C1C]">{t('landing.calcRowReturnLoss')}</span>
+                      <span className="font-mono font-semibold text-[#B91C1C] tabular-nums">{formatBDT(-returnLoss)}</span>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-[#E5E7EB] pt-3">
+                      <span className="font-semibold text-[#525866]">{t('landing.calcRowTotalCosts')}</span>
+                      <span className="font-mono font-bold text-[#111111] tabular-nums">{formatBDT(totalCosts)}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-tm-border">
+                <div className="mt-6 pt-4 border-t border-[#E5E7EB]">
                   <button
                     type="button"
                     onClick={() => goToAuth('signup')}
-                    className="w-full rounded-xl bg-tm-primary py-3 text-sm font-semibold text-white shadow-[0_0_40px_-12px_rgba(117,103,248,0.35)] hover:bg-tm-primary/90 transition-all"
+                    className="w-full rounded-full bg-[#111111] py-3.5 text-sm font-semibold text-white hover:bg-[#262626] transition-all"
                   >
                     {t('landing.calcCta')}
                   </button>
@@ -911,27 +1124,25 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ==================== 5. CORE V1 FEATURES (BENTO GRID) ==================== */}
-        <section id="features" className="border-t border-tm-border/60 bg-tm-surface/50 py-20 sm:py-24">
+        {/* ==================== 7. CORE V1 FEATURES (LIGHT BENTO GRID) ==================== */}
+        <section id="features" className="border-t border-[#E5E7EB] bg-[#F8F9FA] py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="max-w-2xl">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-tm-primary">
+              <span className="inline-block rounded-full border border-[#111111]/15 bg-white px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#111111]">
                 {t('landing.featEyebrow')}
               </span>
-              <h2 className="mt-2.5 text-3xl font-bold tracking-tight text-tm-text sm:text-4xl">
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
                 {t('landing.featTitle')}
               </h2>
-              <p className="mt-3 text-base text-tm-muted">
-                {t('landing.featDesc')}
-              </p>
+              <p className="mt-3 text-base text-[#525866] leading-relaxed">{t('landing.featDesc')}</p>
             </div>
 
             {/* Bento Grid */}
             <div className="mt-12 grid grid-cols-1 gap-5 md:grid-cols-6">
               {/* Feature 1 */}
-              <div className="md:col-span-3 rounded-2xl border border-tm-border bg-tm-card p-6 flex flex-col justify-between">
+              <div className="md:col-span-3 rounded-3xl border border-[#E5E7EB] bg-white p-6 sm:p-7 flex flex-col justify-between">
                 <div>
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-tm-primary/15 text-tm-primary">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E9F7EC] text-[#15803D]">
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path
                         strokeLinecap="round"
@@ -940,31 +1151,29 @@ export function Landing() {
                       />
                     </svg>
                   </div>
-                  <h3 className="mt-4 text-xl font-semibold text-tm-text">{t('landing.feat1Title')}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-tm-muted">
-                    {t('landing.feat1Body')}
-                  </p>
+                  <h3 className="mt-4 text-xl font-bold text-[#111111]">{t('landing.feat1Title')}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#525866]">{t('landing.feat1Body')}</p>
                 </div>
-                <div className="mt-6 rounded-xl border border-tm-border bg-tm-surface p-3.5 font-mono text-xs space-y-2">
+                <div className="mt-6 rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA] p-4 font-mono text-xs space-y-2">
                   <div className="flex justify-between">
-                    <span className="text-tm-muted">{t('landing.feat1GrossCod')}</span>
-                    <span className="text-tm-text">৳4,85,000</span>
+                    <span className="text-[#525866]">{t('landing.feat1GrossCod')}</span>
+                    <span className="font-semibold text-[#111111]">৳4,85,000</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-tm-muted">{t('landing.feat1Deductions')}</span>
-                    <span className="text-tm-danger">-৳3,62,400</span>
+                    <span className="text-[#525866]">{t('landing.feat1Deductions')}</span>
+                    <span className="font-semibold text-[#B91C1C]">-৳3,62,400</span>
                   </div>
-                  <div className="flex justify-between border-t border-tm-border pt-2 font-semibold">
-                    <span className="text-tm-success">{t('landing.feat1NetProfit')}</span>
-                    <span className="text-tm-success">৳1,22,600</span>
+                  <div className="flex justify-between border-t border-[#E5E7EB] pt-2 font-bold">
+                    <span className="text-[#15803D]">{t('landing.feat1NetProfit')}</span>
+                    <span className="text-[#15803D]">৳1,22,600</span>
                   </div>
                 </div>
               </div>
 
               {/* Feature 2 */}
-              <div className="md:col-span-3 rounded-2xl border border-tm-border bg-tm-card p-6 flex flex-col justify-between">
+              <div className="md:col-span-3 rounded-3xl border border-[#E5E7EB] bg-white p-6 sm:p-7 flex flex-col justify-between">
                 <div>
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-tm-blue/15 text-tm-blue">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#EAF0FF] text-[#3730A3]">
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path
                         strokeLinecap="round"
@@ -973,35 +1182,33 @@ export function Landing() {
                       />
                     </svg>
                   </div>
-                  <h3 className="mt-4 text-xl font-semibold text-tm-text">{t('landing.feat2Title')}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-tm-muted">
-                    {t('landing.feat2Body')}
-                  </p>
+                  <h3 className="mt-4 text-xl font-bold text-[#111111]">{t('landing.feat2Title')}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#525866]">{t('landing.feat2Body')}</p>
                 </div>
                 <div className="mt-6 grid grid-cols-2 gap-2.5">
-                  <div className="flex items-center justify-between rounded-xl border border-tm-border bg-tm-surface px-3 py-2.5 text-xs">
-                    <span className="font-semibold text-tm-text">Steadfast</span>
-                    <span className="font-mono text-[11px] text-tm-success">API + Webhook</span>
+                  <div className="flex items-center justify-between rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA] px-3.5 py-2.5 text-xs">
+                    <span className="font-semibold text-[#111111]">Steadfast</span>
+                    <span className="font-mono text-[11px] font-medium text-[#15803D]">API + Webhook</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-xl border border-tm-border bg-tm-surface px-3 py-2.5 text-xs">
-                    <span className="font-semibold text-tm-text">Pathao</span>
-                    <span className="font-mono text-[11px] text-tm-success">API + Webhook</span>
+                  <div className="flex items-center justify-between rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA] px-3.5 py-2.5 text-xs">
+                    <span className="font-semibold text-[#111111]">Pathao</span>
+                    <span className="font-mono text-[11px] font-medium text-[#15803D]">API + Webhook</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-xl border border-tm-border bg-tm-surface px-3 py-2.5 text-xs">
-                    <span className="font-semibold text-tm-text">RedX</span>
-                    <span className="font-mono text-[11px] text-tm-success">API + Webhook</span>
+                  <div className="flex items-center justify-between rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA] px-3.5 py-2.5 text-xs">
+                    <span className="font-semibold text-[#111111]">RedX</span>
+                    <span className="font-mono text-[11px] font-medium text-[#15803D]">API + Webhook</span>
                   </div>
-                  <div className="flex items-center justify-between rounded-xl border border-tm-border bg-tm-surface px-3 py-2.5 text-xs">
-                    <span className="font-semibold text-tm-text">Paperfly</span>
-                    <span className="font-mono text-[11px] text-tm-success">API + CSV</span>
+                  <div className="flex items-center justify-between rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA] px-3.5 py-2.5 text-xs">
+                    <span className="font-semibold text-[#111111]">Paperfly</span>
+                    <span className="font-mono text-[11px] font-medium text-[#15803D]">API + CSV</span>
                   </div>
                 </div>
               </div>
 
               {/* Feature 3 */}
-              <div className="md:col-span-4 rounded-2xl border border-tm-border bg-tm-card p-6">
+              <div className="md:col-span-4 rounded-3xl border border-[#E5E7EB] bg-white p-6 sm:p-7">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-tm-success/15 text-tm-success">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-[#E9F7EC] text-[#15803D]">
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path
                         strokeLinecap="round"
@@ -1010,36 +1217,34 @@ export function Landing() {
                       />
                     </svg>
                   </div>
-                  <span className="rounded-md border border-tm-border bg-tm-surface px-2.5 py-1 font-mono text-[11px] text-tm-muted">
+                  <span className="rounded-full border border-[#E5E7EB] bg-[#F8F9FA] px-3 py-1 font-mono text-[11px] font-medium text-[#525866]">
                     {t('landing.feat3Badge')}
                   </span>
                 </div>
-                <h3 className="mt-4 text-xl font-semibold text-tm-text">{t('landing.feat3Title')}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-tm-muted">
-                  {t('landing.feat3Body')}
-                </p>
-                <div className="mt-5 overflow-x-auto rounded-xl border border-tm-border bg-tm-surface">
+                <h3 className="mt-4 text-xl font-bold text-[#111111]">{t('landing.feat3Title')}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#525866]">{t('landing.feat3Body')}</p>
+                <div className="mt-5 overflow-x-auto rounded-2xl border border-[#E5E7EB] bg-[#F8F9FA]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-tm-border text-[11px] uppercase text-tm-subtle">
+                    <thead className="border-b border-[#E5E7EB] text-[11px] uppercase text-[#6B7280]">
                       <tr>
-                        <th className="px-3.5 py-2.5 font-medium">{t('landing.feat3ThSku')}</th>
-                        <th className="px-3.5 py-2.5 font-medium text-right">{t('landing.feat3ThDelivered')}</th>
-                        <th className="px-3.5 py-2.5 font-medium text-right">{t('landing.feat3ThReturn')}</th>
-                        <th className="px-3.5 py-2.5 font-medium text-right">{t('landing.feat3ThNet')}</th>
+                        <th className="px-3.5 py-2.5 font-semibold">{t('landing.feat3ThSku')}</th>
+                        <th className="px-3.5 py-2.5 font-semibold text-right">{t('landing.feat3ThDelivered')}</th>
+                        <th className="px-3.5 py-2.5 font-semibold text-right">{t('landing.feat3ThReturn')}</th>
+                        <th className="px-3.5 py-2.5 font-semibold text-right">{t('landing.feat3ThNet')}</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-tm-border/60 font-mono tabular-nums">
-                      <tr>
-                        <td className="px-3.5 py-2.5 font-sans font-medium text-tm-text">Premium Panjabi (PNJ-04)</td>
-                        <td className="px-3.5 py-2.5 text-right text-tm-muted">248</td>
-                        <td className="px-3.5 py-2.5 text-right text-tm-success">9.8%</td>
-                        <td className="px-3.5 py-2.5 text-right font-semibold text-tm-success">+৳1,42,800</td>
+                    <tbody className="divide-y divide-[#E5E7EB] font-mono tabular-nums">
+                      <tr className="bg-white">
+                        <td className="px-3.5 py-2.5 font-sans font-semibold text-[#111111]">Premium Panjabi (PNJ-04)</td>
+                        <td className="px-3.5 py-2.5 text-right text-[#525866]">248</td>
+                        <td className="px-3.5 py-2.5 text-right font-medium text-[#15803D]">9.8%</td>
+                        <td className="px-3.5 py-2.5 text-right font-bold text-[#15803D]">+৳1,42,800</td>
                       </tr>
-                      <tr>
-                        <td className="px-3.5 py-2.5 font-sans font-medium text-tm-text">Smart Watch Ultra (SW-09)</td>
-                        <td className="px-3.5 py-2.5 text-right text-tm-muted">164</td>
-                        <td className="px-3.5 py-2.5 text-right text-tm-danger">31.5%</td>
-                        <td className="px-3.5 py-2.5 text-right font-semibold text-tm-danger">-৳18,450</td>
+                      <tr className="bg-white">
+                        <td className="px-3.5 py-2.5 font-sans font-semibold text-[#111111]">Smart Watch Ultra (SW-09)</td>
+                        <td className="px-3.5 py-2.5 text-right text-[#525866]">164</td>
+                        <td className="px-3.5 py-2.5 text-right font-medium text-[#B91C1C]">31.5%</td>
+                        <td className="px-3.5 py-2.5 text-right font-bold text-[#B91C1C]">-৳18,450</td>
                       </tr>
                     </tbody>
                   </table>
@@ -1048,8 +1253,8 @@ export function Landing() {
 
               {/* Feature 4 & 5 Stacked */}
               <div className="md:col-span-2 flex flex-col gap-5">
-                <div className="flex-1 rounded-2xl border border-tm-border bg-tm-card p-6">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-tm-warning/15 text-tm-warning">
+                <div className="flex-1 rounded-3xl border border-[#E5E7EB] bg-[#F5C59A]/25 p-6">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white border border-[#111111]/10 text-[#9A3412]">
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path
                         strokeLinecap="round"
@@ -1058,14 +1263,12 @@ export function Landing() {
                       />
                     </svg>
                   </div>
-                  <h3 className="mt-4 text-lg font-semibold text-tm-text">{t('landing.feat4Title')}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-tm-muted">
-                    {t('landing.feat4Body')}
-                  </p>
+                  <h3 className="mt-4 text-lg font-bold text-[#111111]">{t('landing.feat4Title')}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#525866]">{t('landing.feat4Body')}</p>
                 </div>
 
-                <div className="flex-1 rounded-2xl border border-tm-border bg-tm-card p-6">
-                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-tm-primary/15 text-tm-primary">
+                <div className="flex-1 rounded-3xl border border-[#E5E7EB] bg-[#EAF0FF]/65 p-6">
+                  <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-white border border-[#111111]/10 text-[#3730A3]">
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path
                         strokeLinecap="round"
@@ -1074,106 +1277,94 @@ export function Landing() {
                       />
                     </svg>
                   </div>
-                  <h3 className="mt-4 text-lg font-semibold text-tm-text">{t('landing.feat5Title')}</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-tm-muted">
-                    {t('landing.feat5Body')}
-                  </p>
+                  <h3 className="mt-4 text-lg font-bold text-[#111111]">{t('landing.feat5Title')}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#525866]">{t('landing.feat5Body')}</p>
                 </div>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ==================== 6. HOW IT WORKS (3-STEP FLOW) ==================== */}
-        <section className="border-t border-tm-border/60 py-20 sm:py-24">
+        {/* ==================== 8. HOW IT WORKS (3-STEP FLOW) ==================== */}
+        <section className="border-t border-[#E5E7EB] bg-white py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-tm-success">
+              <span className="inline-block rounded-full border border-[#95C997] bg-[#E9F7EC] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#15803D]">
                 {t('landing.howEyebrow')}
               </span>
-              <h2 className="mt-2.5 text-3xl font-bold tracking-tight text-tm-text sm:text-4xl">
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
                 {t('landing.howTitle')}
               </h2>
             </div>
 
-            <div className="mt-14 grid grid-cols-1 gap-8 md:grid-cols-3 relative">
-              <div className="hidden md:block absolute top-8 left-[16%] right-[16%] h-px bg-gradient-to-r from-tm-border via-tm-primary/50 to-tm-border" />
-
-              <div className="relative rounded-2xl border border-tm-border bg-tm-card p-6 text-center md:text-left">
-                <div className="mx-auto md:mx-0 flex h-12 w-12 items-center justify-center rounded-xl border border-tm-primary/40 bg-tm-surface font-mono text-base font-bold text-tm-primary">
+            <div className="mt-14 grid grid-cols-1 gap-6 md:grid-cols-3 relative">
+              <div className="rounded-3xl border border-[#E5E7EB] bg-[#F8F9FA] p-6 sm:p-7">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#111111] bg-white font-mono text-sm font-bold text-[#111111]">
                   01
                 </div>
-                <h3 className="mt-5 text-lg font-semibold text-tm-text">{t('landing.how1Title')}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-tm-muted">
-                  {t('landing.how1Body')}
-                </p>
+                <h3 className="mt-5 text-lg font-bold text-[#111111]">{t('landing.how1Title')}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#525866]">{t('landing.how1Body')}</p>
               </div>
 
-              <div className="relative rounded-2xl border border-tm-border bg-tm-card p-6 text-center md:text-left">
-                <div className="mx-auto md:mx-0 flex h-12 w-12 items-center justify-center rounded-xl border border-tm-blue/40 bg-tm-surface font-mono text-base font-bold text-tm-blue">
+              <div className="rounded-3xl border border-[#E5E7EB] bg-[#EAF0FF]/45 p-6 sm:p-7">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#111111] bg-white font-mono text-sm font-bold text-[#111111]">
                   02
                 </div>
-                <h3 className="mt-5 text-lg font-semibold text-tm-text">{t('landing.how2Title')}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-tm-muted">
-                  {t('landing.how2Body')}
-                </p>
+                <h3 className="mt-5 text-lg font-bold text-[#111111]">{t('landing.how2Title')}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#525866]">{t('landing.how2Body')}</p>
               </div>
 
-              <div className="relative rounded-2xl border border-tm-border bg-tm-card p-6 text-center md:text-left">
-                <div className="mx-auto md:mx-0 flex h-12 w-12 items-center justify-center rounded-xl border border-tm-success/40 bg-tm-surface font-mono text-base font-bold text-tm-success">
+              <div className="rounded-3xl border border-[#95C997]/70 bg-[#E9F7EC]/65 p-6 sm:p-7">
+                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#111111] font-mono text-sm font-bold text-white">
                   03
                 </div>
-                <h3 className="mt-5 text-lg font-semibold text-tm-text">{t('landing.how3Title')}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-tm-muted">
-                  {t('landing.how3Body')}
-                </p>
+                <h3 className="mt-5 text-lg font-bold text-[#111111]">{t('landing.how3Title')}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#525866]">{t('landing.how3Body')}</p>
               </div>
             </div>
           </div>
         </section>
 
-        {/* ==================== 7. PRICING SECTION ==================== */}
-        <section id="pricing" className="border-t border-tm-border/60 bg-tm-surface/50 py-20 sm:py-24">
+        {/* ==================== 9. PRICING SECTION ==================== */}
+        <section id="pricing" className="border-t border-[#E5E7EB] bg-[#F8F9FA] py-20 sm:py-24">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-tm-primary">
+              <span className="inline-block rounded-full border border-[#111111]/15 bg-white px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#111111]">
                 {t('landing.priceEyebrow')}
               </span>
-              <h2 className="mt-2.5 text-3xl font-bold tracking-tight text-tm-text sm:text-4xl">
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
                 {t('landing.priceTitle')}
               </h2>
-              <p className="mt-3 text-base text-tm-muted">
-                {t('landing.priceDesc')}
-              </p>
+              <p className="mt-3 text-base text-[#525866]">{t('landing.priceDesc')}</p>
             </div>
 
             <div className="mt-14 grid grid-cols-1 gap-6 lg:grid-cols-3 items-stretch">
               {/* Tier 1: Beta Starter */}
-              <div className="flex flex-col justify-between rounded-2xl border border-tm-border bg-tm-card p-7">
+              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB] bg-white p-7">
                 <div>
-                  <h3 className="text-lg font-semibold text-tm-text">{t('landing.tier1Title')}</h3>
-                  <p className="mt-1 text-sm text-tm-muted">{t('landing.tier1Desc')}</p>
+                  <h3 className="text-lg font-bold text-[#111111]">{t('landing.tier1Title')}</h3>
+                  <p className="mt-1 text-sm text-[#525866]">{t('landing.tier1Desc')}</p>
                   <div className="mt-6 flex items-baseline gap-1">
-                    <span className="font-mono text-4xl font-bold text-tm-text">৳0</span>
-                    <span className="text-sm text-tm-subtle">{t('landing.pricePerMonth')}</span>
+                    <span className="font-mono text-4xl font-extrabold text-[#111111]">৳0</span>
+                    <span className="text-sm text-[#6B7280]">{t('landing.pricePerMonth')}</span>
                   </div>
 
-                  <ul className="mt-7 space-y-3 text-sm text-tm-muted">
+                  <ul className="mt-7 space-y-3 text-sm text-[#374151]">
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier1F1')}
+                      <span>{t('landing.tier1F1')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier1F2')}
+                      <span>{t('landing.tier1F2')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier1F3')}
+                      <span>{t('landing.tier1F3')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier1F4')}
+                      <span>{t('landing.tier1F4')}</span>
                     </li>
                   </ul>
                 </div>
@@ -1181,45 +1372,45 @@ export function Landing() {
                 <button
                   type="button"
                   onClick={() => goToAuth('signup')}
-                  className="mt-8 w-full rounded-xl border border-tm-border bg-tm-elevated py-3 text-sm font-semibold text-tm-text hover:bg-tm-border transition-colors"
+                  className="mt-8 w-full rounded-full border border-[#111111] bg-white py-3 text-sm font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
                 >
                   {t('landing.tier1Cta')}
                 </button>
               </div>
 
               {/* Tier 2: Growth */}
-              <div className="relative flex flex-col justify-between rounded-2xl border-2 border-tm-primary bg-tm-elevated/80 p-7 shadow-[0_0_40px_-12px_rgba(117,103,248,0.35)]">
-                <div className="absolute -top-3.5 right-6 rounded-full bg-tm-primary px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-white">
+              <div className="relative flex flex-col justify-between rounded-3xl border-2 border-[#111111] bg-[#E9F7EC]/55 p-7 shadow-[0_18px_40px_-20px_rgba(17,17,17,0.2)]">
+                <div className="absolute -top-3.5 right-6 rounded-full bg-[#111111] px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-white">
                   {t('landing.tier2Badge')}
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-tm-text">{t('landing.tier2Title')}</h3>
-                  <p className="mt-1 text-sm text-tm-muted">{t('landing.tier2Desc')}</p>
+                  <h3 className="text-lg font-bold text-[#111111]">{t('landing.tier2Title')}</h3>
+                  <p className="mt-1 text-sm text-[#3F4B43]">{t('landing.tier2Desc')}</p>
                   <div className="mt-6 flex items-baseline gap-1">
-                    <span className="font-mono text-4xl font-bold text-tm-text">৳1,490</span>
-                    <span className="text-sm text-tm-subtle">{t('landing.pricePerMonth')}</span>
+                    <span className="font-mono text-4xl font-extrabold text-[#111111]">৳1,490</span>
+                    <span className="text-sm text-[#525866]">{t('landing.pricePerMonth')}</span>
                   </div>
 
-                  <ul className="mt-7 space-y-3 text-sm text-tm-text/90">
+                  <ul className="mt-7 space-y-3 text-sm text-[#111111]">
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier2F1')}
+                      <span>{t('landing.tier2F1')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier2F2')}
+                      <span>{t('landing.tier2F2')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier2F3')}
+                      <span>{t('landing.tier2F3')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier2F4')}
+                      <span>{t('landing.tier2F4')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier2F5')}
+                      <span>{t('landing.tier2F5')}</span>
                     </li>
                   </ul>
                 </div>
@@ -1227,38 +1418,38 @@ export function Landing() {
                 <button
                   type="button"
                   onClick={() => goToAuth('signup')}
-                  className="mt-8 w-full rounded-xl bg-tm-primary py-3 text-sm font-semibold text-white shadow-[0_0_40px_-12px_rgba(117,103,248,0.35)] hover:bg-tm-primary/90 transition-all"
+                  className="mt-8 w-full rounded-full bg-[#111111] py-3 text-sm font-semibold text-white hover:bg-[#262626] transition-all"
                 >
                   {t('landing.tier2Cta')}
                 </button>
               </div>
 
               {/* Tier 3: Scale */}
-              <div className="flex flex-col justify-between rounded-2xl border border-tm-border bg-tm-card p-7">
+              <div className="flex flex-col justify-between rounded-3xl border border-[#E5E7EB] bg-white p-7">
                 <div>
-                  <h3 className="text-lg font-semibold text-tm-text">{t('landing.tier3Title')}</h3>
-                  <p className="mt-1 text-sm text-tm-muted">{t('landing.tier3Desc')}</p>
+                  <h3 className="text-lg font-bold text-[#111111]">{t('landing.tier3Title')}</h3>
+                  <p className="mt-1 text-sm text-[#525866]">{t('landing.tier3Desc')}</p>
                   <div className="mt-6 flex items-baseline gap-1">
-                    <span className="font-mono text-4xl font-bold text-tm-text">৳2,990</span>
-                    <span className="text-sm text-tm-subtle">{t('landing.pricePerMonth')}</span>
+                    <span className="font-mono text-4xl font-extrabold text-[#111111]">৳2,990</span>
+                    <span className="text-sm text-[#6B7280]">{t('landing.pricePerMonth')}</span>
                   </div>
 
-                  <ul className="mt-7 space-y-3 text-sm text-tm-muted">
+                  <ul className="mt-7 space-y-3 text-sm text-[#374151]">
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier3F1')}
+                      <span>{t('landing.tier3F1')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier3F2')}
+                      <span>{t('landing.tier3F2')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier3F3')}
+                      <span>{t('landing.tier3F3')}</span>
                     </li>
                     <li className="flex items-start gap-2.5">
                       <CheckIcon />
-                      {t('landing.tier3F4')}
+                      <span>{t('landing.tier3F4')}</span>
                     </li>
                   </ul>
                 </div>
@@ -1266,7 +1457,7 @@ export function Landing() {
                 <button
                   type="button"
                   onClick={() => goToAuth('signup')}
-                  className="mt-8 w-full rounded-xl border border-tm-border bg-tm-elevated py-3 text-sm font-semibold text-tm-text hover:bg-tm-border transition-colors"
+                  className="mt-8 w-full rounded-full border border-[#111111] bg-white py-3 text-sm font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
                 >
                   {t('landing.tier3Cta')}
                 </button>
@@ -1275,12 +1466,14 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ==================== 8. FAQ ACCORDION ==================== */}
-        <section id="faq" className="border-t border-tm-border/60 py-20 sm:py-24">
+        {/* ==================== 10. FAQ ACCORDION ==================== */}
+        <section id="faq" className="border-t border-[#E5E7EB] bg-white py-20 sm:py-24">
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
             <div className="text-center">
-              <span className="font-mono text-xs font-semibold uppercase tracking-wider text-tm-blue">{t('landing.faqEyebrow')}</span>
-              <h2 className="mt-2.5 text-3xl font-bold tracking-tight text-tm-text sm:text-4xl">
+              <span className="inline-block rounded-full border border-[#C7D2FE] bg-[#EAF0FF] px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#3730A3]">
+                {t('landing.faqEyebrow')}
+              </span>
+              <h2 className="mt-3 text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
                 {t('landing.faqTitle')}
               </h2>
             </div>
@@ -1289,16 +1482,21 @@ export function Landing() {
               {faqItems.map((item, idx) => {
                 const isOpen = openFaqIdx === idx
                 return (
-                  <div key={idx} className="rounded-xl border border-tm-border bg-tm-card overflow-hidden">
+                  <div
+                    key={idx}
+                    className={`rounded-2xl border transition-colors overflow-hidden ${
+                      isOpen ? 'border-[#111111] bg-[#F8F9FA]' : 'border-[#E5E7EB] bg-white'
+                    }`}
+                  >
                     <button
                       type="button"
                       onClick={() => setOpenFaqIdx(isOpen ? null : idx)}
                       aria-expanded={isOpen}
-                      className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm sm:text-base font-medium text-tm-text hover:bg-tm-elevated/50 transition-colors"
+                      className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left text-sm sm:text-base font-semibold text-[#111111] hover:bg-[#F8F9FA] transition-colors"
                     >
                       <span>{item.q}</span>
                       <svg
-                        className={`h-5 w-5 shrink-0 text-tm-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
+                        className={`h-5 w-5 shrink-0 text-[#525866] transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}
                         fill="none"
                         viewBox="0 0 24 24"
                         stroke="currentColor"
@@ -1308,7 +1506,7 @@ export function Landing() {
                       </svg>
                     </button>
                     {isOpen && (
-                      <div className="border-t border-tm-border/70 px-5 py-4 text-sm leading-relaxed text-tm-muted">
+                      <div className="border-t border-[#E5E7EB] px-5 py-4 text-sm leading-relaxed text-[#525866]">
                         {item.a}
                       </div>
                     )}
@@ -1319,29 +1517,28 @@ export function Landing() {
           </div>
         </section>
 
-        {/* ==================== 9. FINAL CTA BANNER ==================== */}
-        <section className="border-t border-tm-border/60 py-16 sm:py-20">
+        {/* ==================== 11. FINAL CTA BANNER ==================== */}
+        <section className="border-t border-[#E5E7EB] bg-white py-16 sm:py-20">
           <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-            <div className="relative overflow-hidden rounded-3xl border border-tm-primary/35 bg-gradient-to-br from-tm-card via-tm-elevated to-tm-card p-8 sm:p-12 text-center shadow-[0_0_40px_-12px_rgba(117,103,248,0.35)]">
-              <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-tm-primary/20 blur-3xl" />
-              <h2 className="relative text-2xl sm:text-4xl font-bold tracking-tight text-tm-text">
+            <div className="relative overflow-hidden rounded-3xl border border-[#111111]/15 bg-gradient-to-br from-[#F5C59A]/45 via-[#FFFFFF] to-[#E9F7EC]/75 p-8 sm:p-12 text-center">
+              <h2 className="relative text-2xl sm:text-4xl font-extrabold tracking-tight text-[#111111]">
                 {t('landing.ctaTitle')}
               </h2>
-              <p className="relative mx-auto mt-3 max-w-xl text-sm sm:text-base text-tm-muted">
+              <p className="relative mx-auto mt-3 max-w-xl text-sm sm:text-base text-[#525866]">
                 {t('landing.ctaDesc')}
               </p>
               <div className="relative mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <button
                   type="button"
                   onClick={() => goToAuth('signup')}
-                  className="w-full sm:w-auto rounded-xl bg-tm-primary px-7 py-3.5 text-sm font-semibold text-white shadow-[0_0_40px_-12px_rgba(117,103,248,0.35)] hover:bg-tm-primary/90 transition-all"
+                  className="w-full sm:w-auto rounded-full bg-[#111111] px-7 py-3.5 text-sm font-semibold text-white hover:bg-[#262626] transition-all"
                 >
                   {t('landing.ctaPrimary')}
                 </button>
                 <button
                   type="button"
                   onClick={() => scrollToSection('calculator')}
-                  className="w-full sm:w-auto rounded-xl border border-tm-border bg-tm-surface px-6 py-3.5 text-sm font-semibold text-tm-text hover:bg-tm-elevated transition-colors"
+                  className="w-full sm:w-auto rounded-full border border-[#111111] bg-white px-6 py-3.5 text-sm font-semibold text-[#111111] hover:bg-[#F8F9FA] transition-colors"
                 >
                   {t('landing.ctaSecondary')}
                 </button>
@@ -1351,18 +1548,18 @@ export function Landing() {
         </section>
       </main>
 
-      {/* ==================== MINIMAL FOOTER ==================== */}
-      <footer className="border-t border-tm-border bg-tm-surface/80 py-10">
+      {/* ==================== MINIMAL LIGHT FOOTER ==================== */}
+      <footer className="border-t border-[#E5E7EB] bg-[#F8F9FA] py-10">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-6 lg:px-8">
           <div className="flex flex-col items-center sm:items-start gap-2">
-            <Logo size="sm" />
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-tm-border bg-tm-card px-2.5 py-0.5 text-[11px] text-tm-muted">
-              <span className="h-1.5 w-1.5 rounded-full bg-tm-success" />
+            <Logo size="sm" tone="light" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#E5E7EB] bg-white px-3 py-0.5 text-[11px] font-medium text-[#525866]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#2E8B57]" />
               {t('landing.footerBuiltIn')}
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-tm-muted">
+          <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-medium text-[#525866]">
             {navLinks.map((link) => (
               <a
                 key={link.id}
@@ -1371,7 +1568,7 @@ export function Landing() {
                   e.preventDefault()
                   scrollToSection(link.id)
                 }}
-                className="hover:text-tm-text transition-colors"
+                className="hover:text-[#111111] transition-colors"
               >
                 {link.label}
               </a>
@@ -1382,7 +1579,7 @@ export function Landing() {
                 e.preventDefault()
                 navigate('privacy')
               }}
-              className="hover:text-tm-text transition-colors"
+              className="hover:text-[#111111] transition-colors"
             >
               {t('landing.footerPrivacy')}
             </a>
@@ -1394,13 +1591,13 @@ export function Landing() {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="TrueMarginHub on Facebook"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-tm-border bg-tm-card text-[#94A3B8] hover:border-[#31C48D]/40 hover:text-[#31C48D] transition-colors"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#111111]/20 bg-white text-[#525866] hover:border-[#111111] hover:text-[#111111] transition-colors"
             >
               <svg className="h-4 w-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12Z" />
               </svg>
             </a>
-            <p className="text-xs text-tm-subtle">{t('landing.footerCopyright')}</p>
+            <p className="text-xs text-[#6B7280]">{t('landing.footerCopyright')}</p>
           </div>
         </div>
       </footer>
