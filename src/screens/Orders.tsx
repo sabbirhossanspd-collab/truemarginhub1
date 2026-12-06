@@ -17,6 +17,7 @@ import { MenuDivider, MenuItem, MenuLabel, Modal, Popover } from '../components/
 import { CourierIntegrationsModal } from '../components/CourierIntegrationsModal'
 import { PageHeader } from '../components/Shell'
 import { useApp } from '../store'
+import { useTranslation } from '../lib/i18n'
 import { fmtBDT } from '../data'
 import { trackCsvUpload } from '../lib/tracking'
 import {
@@ -84,6 +85,7 @@ function downloadCsvFile(filename: string, content: string) {
 
 export function Orders() {
   const { toast } = useApp()
+  const { t } = useTranslation()
   const [orders, setOrders] = useState<OrderRecord[]>([])
   const [products, setProducts] = useState<ProductRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -138,14 +140,14 @@ export function Orders() {
       if (couriersRes) setCourierStatuses(couriersRes.couriers)
     } catch (err) {
       toast({
-        title: 'Failed to load orders',
-        body: err instanceof Error ? err.message : 'Unknown error',
+        title: t('orders.toastLoadFailed'),
+        body: err instanceof Error ? err.message : t('common.unknownError'),
         tone: 'warning',
       })
     } finally {
       setLoading(false)
     }
-  }, [toast])
+  }, [t, toast])
 
   useEffect(() => {
     void load()
@@ -212,9 +214,12 @@ export function Orders() {
       setCustomerPhone('')
       setConsignmentIdInput('')
       setTrackingCodeInput('')
-      toast({ title: 'Order created', body: `#${res.order.orderNumber} saved.` })
+      toast({
+        title: t('orders.toastOrderCreated'),
+        body: t('orders.toastOrderSavedBody', { orderNumber: res.order.orderNumber }),
+      })
     } catch (err) {
-      setOrderError(err instanceof Error ? err.message : 'Failed to create order')
+      setOrderError(err instanceof Error ? err.message : t('orders.toastCreateFailed'))
     } finally {
       setSavingOrder(false)
     }
@@ -224,11 +229,14 @@ export function Orders() {
     try {
       const res = await ordersApi.update(order.id, { status: nextStatus })
       setOrders((prev) => prev.map((o) => (o.id === order.id ? res.order : o)))
-      toast({ title: `Order #${order.orderNumber} updated`, body: `Status changed to ${nextStatus}` })
+      toast({
+        title: t('orders.toastOrderUpdated', { orderNumber: order.orderNumber }),
+        body: t('orders.toastStatusChanged', { status: nextStatus }),
+      })
     } catch (err) {
       toast({
-        title: 'Status update failed',
-        body: err instanceof Error ? err.message : 'Unknown error',
+        title: t('orders.toastStatusFailed'),
+        body: err instanceof Error ? err.message : t('common.unknownError'),
         tone: 'warning',
       })
     }
@@ -253,14 +261,14 @@ export function Orders() {
       setImportResult({ imported: res.imported, updated: res.updated, skipped: res.skipped })
       trackCsvUpload(csvCourier, res.totalProcessed)
       toast({
-        title: 'CSV Reconciliation Complete',
-        body: `Imported ${res.imported} new, updated ${res.updated} existing orders.`,
+        title: t('orders.toastCsvComplete'),
+        body: t('orders.toastCsvCompleteBody', { imported: res.imported, updated: res.updated }),
       })
       await load()
     } catch (err) {
       toast({
-        title: 'CSV import failed',
-        body: err instanceof Error ? err.message : 'Check CSV format',
+        title: t('orders.toastCsvFailed'),
+        body: err instanceof Error ? err.message : t('orders.toastCsvFailedBody'),
         tone: 'warning',
       })
     } finally {
@@ -291,8 +299,8 @@ export function Orders() {
     if (targets.length === 0) {
       setIntegrationsOpen(true)
       toast({
-        title: 'No courier API connected',
-        body: 'Connect Steadfast, Pathao, RedX, or Paperfly first to sync pending orders.',
+        title: t('orders.toastNoCourierTitle'),
+        body: t('orders.toastNoCourierBody'),
         tone: 'warning',
       })
       return
@@ -304,8 +312,8 @@ export function Orders() {
       if (!isConnected) {
         setIntegrationsOpen(true)
         toast({
-          title: `${labels[target]} not connected`,
-          body: `Add your ${labels[target]} API credentials first.`,
+          title: t('orders.toastCourierNotConnected', { courier: labels[target] }),
+          body: t('orders.toastAddCredsFirst', { courier: labels[target] }),
           tone: 'warning',
         })
         return
@@ -315,12 +323,12 @@ export function Orders() {
     setSyncingCourier(target)
     try {
       const results = await Promise.all(
-        targets.map(async (t) => {
+        targets.map(async (targetKey) => {
           const res =
-            t === 'STEADFAST'
+            targetKey === 'STEADFAST'
               ? await integrationsApi.steadfast.sync()
-              : await integrationsApi.couriers.sync(t)
-          return { provider: t, ...res }
+              : await integrationsApi.couriers.sync(targetKey)
+          return { provider: targetKey, ...res }
         }),
       )
 
@@ -330,19 +338,19 @@ export function Orders() {
       const updated = results.reduce((sum, r) => sum + r.updated, 0)
       const delivered = results.reduce((sum, r) => sum + r.deliveredUpdated, 0)
       const returned = results.reduce((sum, r) => sum + r.returnedUpdated, 0)
-      const scopeLabel = target === 'ALL' ? `${targets.length} Courier(s)` : labels[target]
+      const scopeLabel = target === 'ALL' ? `${targets.length}` : labels[target]
 
       toast({
-        title: `${scopeLabel} Sync Complete`,
+        title: t('orders.toastSyncComplete', { scope: scopeLabel }),
         body:
           updated > 0
-            ? `Checked ${checked} pending orders: ${delivered} Delivered, ${returned} Returned.`
-            : `Checked ${checked} pending orders — all up to date.`,
+            ? t('orders.toastSyncUpdatedBody', { checked, delivered, returned })
+            : t('orders.toastSyncUpToDateBody', { checked }),
       })
     } catch (err) {
       toast({
-        title: 'Courier sync failed',
-        body: err instanceof Error ? err.message : 'Unable to reach courier API',
+        title: t('orders.toastSyncFailed'),
+        body: err instanceof Error ? err.message : t('orders.toastSyncFailedBody'),
         tone: 'warning',
       })
     } finally {
@@ -353,14 +361,14 @@ export function Orders() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Orders & Courier Reconciliation"
-        description="Connect Steadfast, Pathao, RedX & Paperfly APIs, import CSV exports, or log orders manually."
-        meta={<Badge color="#7567F8">{orders.length} Orders</Badge>}
+        title={t('orders.pageTitle')}
+        description={t('orders.pageDesc')}
+        meta={<Badge color="#7567F8">{t('orders.ordersBadge', { count: orders.length })}</Badge>}
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setIntegrationsOpen(true)}>
               <Link2 className="size-4" />
-              <span>Courier Integrations</span>
+              <span>{t('orders.courierIntegrationsBtn')}</span>
               {connectedCouriersCount > 0 && (
                 <Badge color="#10B981" className="ml-0.5">
                   {connectedCouriersCount}/4
@@ -374,23 +382,23 @@ export function Orders() {
               trigger={({ toggle }) => (
                 <Button variant="secondary" loading={syncingCourier !== null} onClick={toggle}>
                   <RefreshCw className={cx('size-4', syncingCourier !== null && 'animate-spin')} />
-                  <span>Sync Couriers</span>
+                  <span>{t('orders.syncCouriersBtn')}</span>
                   <ChevronDown className="size-3.5 text-subtle" />
                 </Button>
               )}
             >
               {(close) => (
                 <div>
-                  <MenuLabel>Live Courier Status Sync</MenuLabel>
+                  <MenuLabel>{t('orders.syncMenuLabel')}</MenuLabel>
                   <MenuItem
                     icon={<RefreshCw className="size-4 text-primary-hi" />}
                     onClick={() => {
                       close()
                       void handleSyncTarget('ALL')
                     }}
-                    hint={<span className="text-micro text-muted">{connectedCouriersCount} active</span>}
+                    hint={<span className="text-micro text-muted">{t('common.activeCount', { count: connectedCouriersCount })}</span>}
                   >
-                    Sync All Connected
+                    {t('orders.syncAllConnected')}
                   </MenuItem>
                   <MenuDivider />
                   {(
@@ -410,7 +418,7 @@ export function Orders() {
                       }}
                       hint={
                         <span className={cx('text-micro font-medium', item.connected ? 'text-success' : 'text-subtle')}>
-                          {item.connected ? 'Connected' : 'Setup'}
+                          {item.connected ? t('common.connected') : t('common.setup')}
                         </span>
                       }
                     >
@@ -428,10 +436,10 @@ export function Orders() {
                 setCsvOpen(true)
               }}
             >
-              <Upload className="size-4" /> Import Courier CSV
+              <Upload className="size-4" /> {t('orders.importCsvBtn')}
             </Button>
             <Button variant="primary" onClick={() => setAddOpen(true)}>
-              <Plus className="size-4" /> Add Order
+              <Plus className="size-4" /> {t('orders.addOrderBtn')}
             </Button>
           </div>
         }
@@ -442,22 +450,25 @@ export function Orders() {
           <div className="flex items-center gap-2 text-success">
             <CheckCircle2 className="size-4 shrink-0" />
             <span>
-              Reconciled CSV: <b>{importResult.imported}</b> imported, <b>{importResult.updated}</b> updated,{' '}
-              <b>{importResult.skipped}</b> skipped.
+              {t('orders.reconciledBanner', {
+                imported: importResult.imported,
+                updated: importResult.updated,
+                skipped: importResult.skipped,
+              })}
             </span>
           </div>
           <button onClick={() => setImportResult(null)} className="text-meta text-muted hover:text-fg">
-            Dismiss
+            {t('common.dismiss')}
           </button>
         </div>
       )}
 
       {/* KPI Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Total Orders" icon={<ShoppingBag className="size-5" />} value={orders.length} foot="Synced in database" />
-        <MetricCard label="Delivered" icon={<CheckCircle2 className="size-5" />} iconColor="#31C48D" value={deliveredCount} foot="Counted toward Gross Sales" />
-        <MetricCard label="Pending / In Transit" icon={<Truck className="size-5" />} iconColor="#F4B860" value={pendingCount} foot="Awaiting delivery confirmation" />
-        <MetricCard label="Returned" icon={<Truck className="size-5" />} iconColor="#F16B75" value={returnedCount} foot={`${returnRate}% return rate`} />
+        <MetricCard label={t('orders.kpiTotalLabel')} icon={<ShoppingBag className="size-5" />} value={orders.length} foot={t('orders.kpiTotalFoot')} />
+        <MetricCard label={t('orders.kpiDeliveredLabel')} icon={<CheckCircle2 className="size-5" />} iconColor="#31C48D" value={deliveredCount} foot={t('orders.kpiDeliveredFoot')} />
+        <MetricCard label={t('orders.kpiPendingLabel')} icon={<Truck className="size-5" />} iconColor="#F4B860" value={pendingCount} foot={t('orders.kpiPendingFoot')} />
+        <MetricCard label={t('orders.kpiReturnedLabel')} icon={<Truck className="size-5" />} iconColor="#F16B75" value={returnedCount} foot={t('orders.kpiReturnedFoot', { rate: returnRate })} />
       </div>
 
       <Card className="overflow-hidden">
@@ -467,7 +478,7 @@ export function Orders() {
             <input
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
-              placeholder="Search order ID, customer, SKU, courier…"
+              placeholder={t('orders.searchPlaceholder')}
               className="h-9 w-full rounded-control border border-line bg-bg pr-4 pl-9 text-body text-fg placeholder:text-subtle focus:border-primary/60 focus:outline-none"
             />
           </div>
@@ -482,7 +493,7 @@ export function Orders() {
                   statusFilter === st ? 'bg-primary text-white' : 'border border-line bg-elevated text-muted hover:text-fg',
                 )}
               >
-                {st === 'ALL' ? 'All' : STATUS_BADGE[st].label}
+                {st === 'ALL' ? t('common.all') : STATUS_BADGE[st].label}
               </button>
             ))}
           </div>
@@ -497,20 +508,16 @@ export function Orders() {
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={<FileSpreadsheet className="size-5" />}
-            title={orders.length === 0 ? 'No orders reconciled yet' : 'No matching orders'}
-            body={
-              orders.length === 0
-                ? 'Upload a Steadfast, Pathao, or RedX CSV export or add an order manually.'
-                : 'Try adjusting your search or status filter.'
-            }
+            title={orders.length === 0 ? t('orders.emptyNoOrdersTitle') : t('orders.emptyNoMatchTitle')}
+            body={orders.length === 0 ? t('orders.emptyNoOrdersBody') : t('orders.emptyNoMatchBody')}
             action={
               orders.length === 0 && (
                 <div className="flex gap-2">
                   <Button variant="secondary" onClick={() => setCsvOpen(true)}>
-                    <Upload className="size-4" /> Import CSV
+                    <Upload className="size-4" /> {t('orders.importCsvShort')}
                   </Button>
                   <Button variant="primary" onClick={() => setAddOpen(true)}>
-                    <Plus className="size-4" /> Add Order
+                    <Plus className="size-4" /> {t('orders.addOrderBtn')}
                   </Button>
                 </div>
               )
@@ -521,14 +528,14 @@ export function Orders() {
             <table className="w-full min-w-[900px] text-left text-body">
               <thead>
                 <tr className="border-b border-line bg-white/[0.015] text-meta text-subtle">
-                  <th className="px-5 py-3 font-medium">Order ID</th>
-                  <th className="px-3 py-3 font-medium">Date</th>
-                  <th className="px-3 py-3 font-medium">Customer</th>
-                  <th className="px-3 py-3 font-medium">Product / SKU</th>
-                  <th className="px-3 py-3 font-medium">Courier</th>
-                  <th className="px-3 py-3 text-right font-medium">COD Amount</th>
-                  <th className="px-3 py-3 text-right font-medium">Courier + COD/Ret Fees</th>
-                  <th className="px-5 py-3 text-right font-medium">Status</th>
+                  <th className="px-5 py-3 font-medium">{t('orders.thOrderId')}</th>
+                  <th className="px-3 py-3 font-medium">{t('orders.thDate')}</th>
+                  <th className="px-3 py-3 font-medium">{t('orders.thCustomer')}</th>
+                  <th className="px-3 py-3 font-medium">{t('orders.thProductSku')}</th>
+                  <th className="px-3 py-3 font-medium">{t('orders.thCourier')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('orders.thCodAmount')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('orders.thFees')}</th>
+                  <th className="px-5 py-3 text-right font-medium">{t('orders.thStatus')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft">
@@ -588,8 +595,8 @@ export function Orders() {
       <Modal
         open={addOpen}
         onClose={() => setAddOpen(false)}
-        title="Add Order Manually"
-        description="Link a product SKU to auto-calculate COGS & packaging cost."
+        title={t('orders.addModalTitle')}
+        description={t('orders.addModalDesc')}
         size="lg"
       >
         <form onSubmit={handleCreateOrder} className="space-y-4">
@@ -601,42 +608,42 @@ export function Orders() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <TextField
-              label="Order ID / Invoice"
-              placeholder="e.g. TM-5010 (auto if empty)"
+              label={t('orders.fieldOrderId')}
+              placeholder={t('orders.fieldOrderIdPlaceholder')}
               value={orderId}
               onChange={(e) => setOrderId(e.target.value)}
             />
             <TextField
-              label="Order Date"
+              label={t('orders.fieldOrderDate')}
               type="date"
               required
               value={orderDate}
               onChange={(e) => setOrderDate(e.target.value)}
             />
             <label className="block">
-              <span className="mb-1.5 block text-meta font-medium text-muted">Status</span>
+              <span className="mb-1.5 block text-meta font-medium text-muted">{t('orders.fieldStatus')}</span>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as BackendOrderStatus)}
                 className="h-11 w-full rounded-control border border-line bg-bg/70 px-3 text-[14px] text-fg focus:border-primary/60 focus:outline-none"
               >
-                <option value="DELIVERED">Delivered</option>
-                <option value="PENDING">Pending</option>
-                <option value="RETURNED">Returned</option>
-                <option value="CANCELLED">Cancelled</option>
+                <option value="DELIVERED">{t('orders.statusDelivered')}</option>
+                <option value="PENDING">{t('orders.statusPending')}</option>
+                <option value="RETURNED">{t('orders.statusReturned')}</option>
+                <option value="CANCELLED">{t('orders.statusCancelled')}</option>
               </select>
             </label>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <TextField
-              label="Customer Name"
-              placeholder="e.g. Lamia Haque"
+              label={t('orders.fieldCustomerName')}
+              placeholder={t('orders.fieldCustomerNamePlaceholder')}
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
             />
             <TextField
-              label="Customer Phone"
+              label={t('orders.fieldCustomerPhone')}
               placeholder="+880 17..."
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
@@ -645,13 +652,13 @@ export function Orders() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="block sm:col-span-2">
-              <span className="mb-1.5 block text-meta font-medium text-muted">Product (from Catalog)</span>
+              <span className="mb-1.5 block text-meta font-medium text-muted">{t('orders.fieldProductCatalog')}</span>
               <select
                 value={selectedProductId}
                 onChange={(e) => handleSelectProduct(e.target.value)}
                 className="h-11 w-full rounded-control border border-line bg-bg/70 px-3 text-[14px] text-fg focus:border-primary/60 focus:outline-none"
               >
-                <option value="">-- Select Product or enter SKU manually --</option>
+                <option value="">{t('orders.selectProductPlaceholder')}</option>
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.sku}) — {fmtBDT(p.sellingPrice)}
@@ -660,7 +667,7 @@ export function Orders() {
               </select>
             </label>
             <TextField
-              label="SKU"
+              label={t('orders.fieldSku')}
               placeholder="SAR-TL-021"
               value={manualSku}
               onChange={(e) => setManualSku(e.target.value)}
@@ -669,7 +676,7 @@ export function Orders() {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
             <TextField
-              label="Qty"
+              label={t('orders.fieldQty')}
               type="number"
               min="1"
               required
@@ -677,7 +684,7 @@ export function Orders() {
               onChange={(e) => setQuantity(e.target.value)}
             />
             <label className="block">
-              <span className="mb-1.5 block text-meta font-medium text-muted">Courier</span>
+              <span className="mb-1.5 block text-meta font-medium text-muted">{t('orders.fieldCourier')}</span>
               <select
                 value={courierName}
                 onChange={(e) => setCourierName(e.target.value)}
@@ -687,23 +694,23 @@ export function Orders() {
                 <option value="Pathao">Pathao</option>
                 <option value="RedX">RedX</option>
                 <option value="Paperfly">Paperfly</option>
-                <option value="Manual">Manual</option>
+                <option value="Manual">{t('orders.courierManual')}</option>
               </select>
             </label>
             <TextField
-              label="Consignment ID (optional)"
-              placeholder="e.g. 9940121 or PTH-123"
+              label={t('orders.fieldConsignmentId')}
+              placeholder={t('orders.fieldConsignmentPlaceholder')}
               value={consignmentIdInput}
               onChange={(e) => setConsignmentIdInput(e.target.value)}
             />
             <TextField
-              label="Tracking Code (optional)"
-              placeholder="e.g. RDX-456 or PF-789"
+              label={t('orders.fieldTrackingCode')}
+              placeholder={t('orders.fieldTrackingPlaceholder')}
               value={trackingCodeInput}
               onChange={(e) => setTrackingCodeInput(e.target.value)}
             />
             <TextField
-              label="COD Amount (৳)"
+              label={t('orders.fieldCodAmount')}
               type="number"
               min="0"
               step="0.01"
@@ -712,7 +719,7 @@ export function Orders() {
               onChange={(e) => setCodAmount(e.target.value)}
             />
             <TextField
-              label="Courier Fee (৳)"
+              label={t('orders.fieldCourierFee')}
               type="number"
               min="0"
               step="0.01"
@@ -720,7 +727,7 @@ export function Orders() {
               onChange={(e) => setCourierFee(e.target.value)}
             />
             <TextField
-              label="COD / Return Fee"
+              label={t('orders.fieldCodReturnFee')}
               type="number"
               min="0"
               step="0.01"
@@ -731,10 +738,10 @@ export function Orders() {
 
           <div className="flex justify-end gap-2 pt-3 border-t border-line">
             <Button type="button" variant="ghost" onClick={() => setAddOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={savingOrder}>
-              Save Order
+              {t('orders.saveOrderBtn')}
             </Button>
           </div>
         </form>
@@ -744,14 +751,14 @@ export function Orders() {
       <Modal
         open={csvOpen}
         onClose={() => setCsvOpen(false)}
-        title="Import Courier CSV (Steadfast / Pathao / RedX)"
-        description="Upload your courier export CSV. Existing order IDs are safely updated without creating duplicates."
+        title={t('orders.csvModalTitle')}
+        description={t('orders.csvModalDesc')}
         size="lg"
       >
         <form onSubmit={handleImportCsv} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="mb-1.5 block text-meta font-medium text-muted">Courier Format</span>
+              <span className="mb-1.5 block text-meta font-medium text-muted">{t('orders.fieldCourierFormat')}</span>
               <select
                 value={csvCourier}
                 onChange={(e) => setCsvCourier(e.target.value)}
@@ -761,12 +768,12 @@ export function Orders() {
                 <option value="Pathao">Pathao Courier</option>
                 <option value="RedX">RedX Logistics</option>
                 <option value="Paperfly">Paperfly</option>
-                <option value="Auto">Auto-detect from CSV columns</option>
+                <option value="Auto">{t('orders.courierAutoDetect')}</option>
               </select>
             </label>
 
             <label className="block">
-              <span className="mb-1.5 block text-meta font-medium text-muted">Upload .csv File</span>
+              <span className="mb-1.5 block text-meta font-medium text-muted">{t('orders.fieldUploadCsv')}</span>
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -780,9 +787,9 @@ export function Orders() {
           <div className="rounded-card border border-line bg-elevated/60 p-3.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="text-meta font-medium text-fg">Download Sample CSV Templates</div>
+                <div className="text-meta font-medium text-fg">{t('orders.sampleTitle')}</div>
                 <div className="text-micro text-muted">
-                  Includes Delivered & Returned Bangladeshi F-commerce sample orders
+                  {t('orders.sampleDesc')}
                 </div>
               </div>
               <div className="flex flex-wrap gap-1.5">
@@ -797,7 +804,10 @@ export function Orders() {
                       downloadCsvFile(`${c.toLowerCase()}-sample.csv`, csv)
                       setCsvCourier(c)
                       setCsvText(csv)
-                      toast({ title: `Downloaded ${c} sample CSV`, body: 'Also loaded into preview below.' })
+                      toast({
+                        title: t('orders.toastSampleDownloaded', { courier: c }),
+                        body: t('orders.toastSampleDownloadedBody'),
+                      })
                     }}
                   >
                     <Download className="size-3.5" /> {c}
@@ -809,7 +819,7 @@ export function Orders() {
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-meta font-medium text-muted">CSV Data Preview / Paste</span>
+              <span className="text-meta font-medium text-muted">{t('orders.csvPreviewLabel')}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -818,7 +828,7 @@ export function Orders() {
                 }}
                 className="text-meta font-medium text-primary-hi hover:underline"
               >
-                Load sample in preview
+                {t('orders.loadSampleBtn')}
               </button>
             </div>
             <textarea
@@ -826,17 +836,17 @@ export function Orders() {
               required
               value={csvText}
               onChange={(e) => setCsvText(e.target.value)}
-              placeholder="Paste CSV rows here or upload a .csv file above..."
+              placeholder={t('orders.csvPlaceholder')}
               className="w-full rounded-control border border-line bg-bg p-3 font-mono text-[12px] text-fg focus:border-primary/60 focus:outline-none"
             />
           </div>
 
           <div className="flex justify-end gap-2 pt-3 border-t border-line">
             <Button type="button" variant="ghost" onClick={() => setCsvOpen(false)}>
-              Close
+              {t('common.close')}
             </Button>
             <Button type="submit" variant="primary" loading={importing} disabled={!csvText.trim()}>
-              <Upload className="size-4" /> Reconcile & Import CSV
+              <Upload className="size-4" /> {t('orders.reconcileImportBtn')}
             </Button>
           </div>
         </form>

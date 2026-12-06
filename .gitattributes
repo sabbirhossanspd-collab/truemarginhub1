@@ -150,3 +150,4 @@ public/*.png         !filter !diff !merge binary
 public/*.jpg         !filter !diff !merge binary
 public/*.ico         !filter !diff !merge binary
 public/*.webp        !filter !diff !merge binary
+public/fonts/*.ttf   !filter !diff !merge binary

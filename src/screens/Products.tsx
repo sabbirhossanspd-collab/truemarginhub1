@@ -4,11 +4,13 @@ import { Badge, Button, Card, CardHeader, EmptyState, Skeleton, TextField, cx } 
 import { Modal } from '../components/overlay'
 import { PageHeader } from '../components/Shell'
 import { useApp } from '../store'
+import { useTranslation } from '../lib/i18n'
 import { fmtBDT } from '../data'
 import { productsApi, type ProductRecord } from '../lib/api'
 
 export function Products() {
   const { toast } = useApp()
+  const { t } = useTranslation()
   const [products, setProducts] = useState<ProductRecord[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -30,14 +32,14 @@ export function Products() {
       setProducts(res.products)
     } catch (err) {
       toast({
-        title: 'Failed to load products',
-        body: err instanceof Error ? err.message : 'Unknown error',
+        title: t('products.loadFailedToast'),
+        body: err instanceof Error ? err.message : t('common.unknownError'),
         tone: 'warning',
       })
     } finally {
       setLoading(false)
     }
-  }, [toast])
+  }, [t, toast])
 
   useEffect(() => {
     void load()
@@ -80,15 +82,15 @@ export function Products() {
       if (editing) {
         const res = await productsApi.update(editing.id, payload)
         setProducts((prev) => prev.map((p) => (p.id === editing.id ? res.product : p)))
-        toast({ title: 'Product updated', body: `${res.product.name} (${res.product.sku})` })
+        toast({ title: t('products.updatedToast'), body: `${res.product.name} (${res.product.sku})` })
       } else {
         const res = await productsApi.create(payload)
         setProducts((prev) => [res.product, ...prev])
-        toast({ title: 'Product added', body: `${res.product.name} (${res.product.sku})` })
+        toast({ title: t('products.addedToast'), body: `${res.product.name} (${res.product.sku})` })
       }
       setModalOpen(false)
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Could not save product')
+      setFormError(err instanceof Error ? err.message : t('products.saveFailedDefault'))
     } finally {
       setSaving(false)
     }
@@ -98,11 +100,11 @@ export function Products() {
     try {
       await productsApi.remove(p.id)
       setProducts((prev) => prev.filter((item) => item.id !== p.id))
-      toast({ title: 'Product deleted', body: `${p.name} removed.`, tone: 'info' })
+      toast({ title: t('products.deletedToast'), body: t('products.deletedBody', { name: p.name }), tone: 'info' })
     } catch (err) {
       toast({
-        title: 'Delete failed',
-        body: err instanceof Error ? err.message : 'Could not delete product',
+        title: t('products.deleteFailedToast'),
+        body: err instanceof Error ? err.message : t('products.deleteFailedDefault'),
         tone: 'warning',
       })
     }
@@ -111,12 +113,12 @@ export function Products() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Products & COGS"
-        description="Define each SKU's selling price, Cost of Goods Sold (COGS), and packaging cost for accurate True Net Margin."
-        meta={<Badge color="#7567F8">{products.length} SKUs</Badge>}
+        title={t('products.pageTitle')}
+        description={t('products.pageDesc')}
+        meta={<Badge color="#7567F8">{t('products.skusBadge', { count: products.length })}</Badge>}
         actions={
           <Button variant="primary" onClick={openCreate}>
-            <Plus className="size-4" /> Add Product
+            <Plus className="size-4" /> {t('products.addProductBtn')}
           </Button>
         }
       />
@@ -124,8 +126,8 @@ export function Products() {
       <Card className="overflow-hidden">
         <CardHeader
           icon={<Package className="size-5 text-primary-hi" />}
-          title="SKU Cost & Margin Registry"
-          subtitle="Orders matching these SKUs automatically inherit COGS & packaging cost"
+          title={t('products.registryTitle')}
+          subtitle={t('products.registryDesc')}
         />
 
         {loading ? (
@@ -137,11 +139,11 @@ export function Products() {
         ) : products.length === 0 ? (
           <EmptyState
             icon={<Package className="size-5" />}
-            title="No products added yet"
-            body="Add your first product with COGS and packaging cost so TrueMarginHub can compute real profit per order."
+            title={t('products.emptyTitle')}
+            body={t('products.emptyBody')}
             action={
               <Button variant="primary" onClick={openCreate}>
-                <Plus className="size-4" /> Add First Product
+                <Plus className="size-4" /> {t('products.addFirstBtn')}
               </Button>
             }
           />
@@ -150,13 +152,13 @@ export function Products() {
             <table className="w-full min-w-[760px] text-left text-body">
               <thead>
                 <tr className="border-y border-line bg-white/[0.015] text-meta text-subtle">
-                  <th className="px-5 py-3 font-medium">Product Name</th>
-                  <th className="px-3 py-3 font-medium">SKU</th>
-                  <th className="px-3 py-3 text-right font-medium">Selling Price</th>
-                  <th className="px-3 py-3 text-right font-medium">COGS</th>
-                  <th className="px-3 py-3 text-right font-medium">Packaging Cost</th>
-                  <th className="px-3 py-3 text-right font-medium">Unit Gross Margin</th>
-                  <th className="px-5 py-3 text-right font-medium">Actions</th>
+                  <th className="px-5 py-3 font-medium">{t('products.thProductName')}</th>
+                  <th className="px-3 py-3 font-medium">{t('products.thSku')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('products.thSellingPrice')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('products.thCogs')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('products.thPackaging')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('products.thUnitMargin')}</th>
+                  <th className="px-5 py-3 text-right font-medium">{t('products.thActions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft">
@@ -176,7 +178,7 @@ export function Products() {
                       <td className="px-5 py-3.5 text-right">
                         <div className="inline-flex items-center gap-1">
                           <Button size="sm" variant="ghost" onClick={() => openEdit(item)}>
-                            <Edit3 className="size-3.5" /> Edit
+                            <Edit3 className="size-3.5" /> {t('common.edit')}
                           </Button>
                           <Button size="sm" variant="ghost" className="text-danger hover:text-danger" onClick={() => void handleDelete(item)}>
                             <Trash2 className="size-3.5" />
@@ -195,8 +197,8 @@ export function Products() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `Edit ${editing.sku}` : 'Add Product & COGS'}
-        description="Set landed product cost and packaging cost in BDT (৳)."
+        title={editing ? t('products.editModalTitle', { sku: editing.sku }) : t('products.addModalTitle')}
+        description={t('products.modalDesc')}
         size="md"
       >
         <form onSubmit={handleSave} className="space-y-4">
@@ -207,16 +209,16 @@ export function Products() {
           )}
 
           <TextField
-            label="Product Name"
-            placeholder="e.g. Aarong Silk Saree — Teal"
+            label={t('products.fieldNameLabel')}
+            placeholder={t('products.fieldNamePlaceholder')}
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
 
           <TextField
-            label="SKU"
-            placeholder="e.g. SAR-TL-021"
+            label={t('products.fieldSkuLabel')}
+            placeholder={t('products.fieldSkuPlaceholder')}
             required
             value={sku}
             onChange={(e) => setSku(e.target.value)}
@@ -224,7 +226,7 @@ export function Products() {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <TextField
-              label="Selling Price (৳)"
+              label={t('products.fieldSellingLabel')}
               type="number"
               min="0"
               step="0.01"
@@ -233,7 +235,7 @@ export function Products() {
               onChange={(e) => setSellingPrice(e.target.value)}
             />
             <TextField
-              label="COGS (৳)"
+              label={t('products.fieldCogsLabel')}
               type="number"
               min="0"
               step="0.01"
@@ -242,7 +244,7 @@ export function Products() {
               onChange={(e) => setCogs(e.target.value)}
             />
             <TextField
-              label="Packaging Cost (৳)"
+              label={t('products.fieldPkgLabel')}
               type="number"
               min="0"
               step="0.01"
@@ -254,10 +256,10 @@ export function Products() {
 
           <div className="flex justify-end gap-2 pt-3 border-t border-line">
             <Button type="button" variant="ghost" onClick={() => setModalOpen(false)}>
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button type="submit" variant="primary" loading={saving}>
-              {editing ? 'Save Changes' : 'Create Product'}
+              {editing ? t('products.saveChangesBtn') : t('products.createProductBtn')}
             </Button>
           </div>
         </form>

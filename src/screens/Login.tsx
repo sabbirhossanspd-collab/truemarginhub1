@@ -1,45 +1,47 @@
 import { useEffect, useState } from 'react'
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google'
 import { ArrowRight, Eye, EyeOff, Lock, Mail, ShieldCheck, Store, User } from 'lucide-react'
-import { Button, Logo, Segmented, TextField, cx } from '../components/ui'
+import { Button, Logo, TextField, cx } from '../components/ui'
+import { LanguageToggle } from '../components/LanguageToggle'
 import { Sparkline } from '../components/charts'
 import { authApi } from '../lib/api'
 import { trackSignup } from '../lib/tracking'
 import { useApp } from '../store'
-
-const waterfall = [
-  { label: 'Gross revenue', value: '100%', from: 0, to: 100, color: '#F4F6FC', op: 0.92 },
-  { label: 'COGS & Pkg', value: '−43%', from: 57, to: 100, color: '#929DB0', op: 0.35 },
-  { label: 'Courier & COD', value: '−9%', from: 48, to: 57, color: '#929DB0', op: 0.35 },
-  { label: 'Meta Ad Spend', value: '−13%', from: 35, to: 48, color: '#929DB0', op: 0.35 },
-  { label: 'Return Loss', value: '−7%', from: 28, to: 35, color: '#F16B75', op: 0.6 },
-  { label: 'True margin', value: '28%', from: 0, to: 28, color: '#4E9BFF', op: 1 },
-]
+import { useTranslation } from '../lib/i18n'
 
 function BrandVisual() {
+  const { t } = useTranslation()
   const [ready, setReady] = useState(false)
   useEffect(() => {
-    const t = setTimeout(() => setReady(true), 120)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setReady(true), 120)
+    return () => clearTimeout(timer)
   }, [])
+  const waterfall = [
+    { label: t('login.wfGross'), value: '100%', from: 0, to: 100, color: '#F4F6FC', op: 0.92 },
+    { label: t('login.wfCogs'), value: '−43%', from: 57, to: 100, color: '#929DB0', op: 0.35 },
+    { label: t('login.wfCourier'), value: '−9%', from: 48, to: 57, color: '#929DB0', op: 0.35 },
+    { label: t('login.wfAds'), value: '−13%', from: 35, to: 48, color: '#929DB0', op: 0.35 },
+    { label: t('login.wfReturn'), value: '−7%', from: 28, to: 35, color: '#F16B75', op: 0.6 },
+    { label: t('login.wfTrueMargin'), value: '28%', from: 0, to: 28, color: '#4E9BFF', op: 1 },
+  ]
   return (
     <div className="relative mx-auto w-full max-w-[600px]">
       <div className="relative rounded-panel border border-white/[0.07] bg-[#131B29]/80 p-6 shadow-[0_40px_80px_-30px_rgba(0,0,0,.8)]">
         <span className="hairline-top absolute inset-x-12 top-0 h-px" />
         <div className="flex items-start justify-between">
           <div>
-            <div className="text-micro font-medium tracking-[0.08em] text-subtle uppercase">True Net Margin Waterfall</div>
+            <div className="text-micro font-medium tracking-[0.08em] text-subtle uppercase">{t('login.waterfallLabel')}</div>
             <div className="mt-2 flex items-baseline gap-2.5">
-              <span className="text-[28px] font-semibold tracking-[-0.03em] text-fg tabular">Delivered − Costs</span>
+              <span className="text-[28px] font-semibold tracking-[-0.03em] text-fg tabular">{t('login.waterfallFormula')}</span>
             </div>
           </div>
           <span className="flex items-center gap-1.5 rounded-full border border-blue/25 bg-blue/10 px-2.5 py-1 text-micro font-medium text-blue">
-            <span className="size-1.5 animate-pulse rounded-full bg-blue" /> F-commerce V1
+            <span className="size-1.5 animate-pulse rounded-full bg-blue" /> {t('login.waterfallBadge')}
           </span>
         </div>
         <div className="mt-6 space-y-2.5">
           {waterfall.map((w, i) => (
-            <div key={w.label} className="grid grid-cols-[112px_1fr_64px] items-center gap-3">
+            <div key={w.label} className="grid grid-cols-[120px_1fr_64px] items-center gap-3">
               <span className={cx('truncate text-meta', i === waterfall.length - 1 ? 'font-medium text-fg' : 'text-muted')}>{w.label}</span>
               <div className="relative h-[18px]">
                 <div className="absolute inset-y-[8px] right-0 left-0 border-t border-dashed border-white/[0.05]" />
@@ -62,8 +64,8 @@ function BrandVisual() {
 
       <div className="absolute -top-8 -right-4 hidden w-[210px] animate-rise rounded-card border border-white/[0.08] bg-elevated/95 p-3.5 shadow-pop xl:block">
         <div className="flex items-center justify-between text-micro text-subtle">
-          <span className="font-medium tracking-[0.08em] uppercase">Courier CSV Sync</span>
-          <span className="text-blue">Ready</span>
+          <span className="font-medium tracking-[0.08em] uppercase">{t('login.floatingLabel')}</span>
+          <span className="text-blue">{t('login.floatingStatus')}</span>
         </div>
         <div className="mt-1.5 flex items-end justify-between">
           <span className="text-[15px] font-semibold tracking-tight text-fg">Steadfast · Pathao · RedX</span>
@@ -74,14 +76,15 @@ function BrandVisual() {
   )
 }
 
-type Mode = 'Sign in' | 'Create account'
+type Mode = 'signin' | 'signup'
 
 export function Login() {
   const { loginSession, navigate, toast } = useApp()
+  const { t } = useTranslation()
   const [mode, setMode] = useState<Mode>(() =>
     window.location.hash.includes('mode=signup') || window.location.pathname === '/register'
-      ? 'Create account'
-      : 'Sign in',
+      ? 'signup'
+      : 'signin',
   )
   const [show, setShow] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -92,11 +95,11 @@ export function Login() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
 
-  const signup = mode === 'Create account'
+  const signup = mode === 'signup'
 
   const handleGoogleSuccess = async (credResponse: CredentialResponse) => {
     if (!credResponse.credential) {
-      setError('Google sign-in did not return a valid credential.')
+      setError(t('login.errGoogleNoCred'))
       return
     }
     setError(null)
@@ -105,12 +108,12 @@ export function Login() {
       const res = await authApi.google(credResponse.credential)
       trackSignup('google')
       toast({
-        title: `Welcome, ${res.user.businessName}!`,
-        body: `Signed in with Google (${res.user.email})`,
+        title: t('login.toastWelcomeTitle', { businessName: res.user.businessName }),
+        body: t('login.toastGoogleBody', { email: res.user.email }),
       })
       loginSession(res.token, res.user)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Google sign-in failed')
+      setError(err instanceof Error ? err.message : t('login.errGoogleFailed'))
     } finally {
       setLoading(false)
     }
@@ -127,12 +130,14 @@ export function Login() {
 
       if (signup) trackSignup('email')
       toast({
-        title: signup ? `Welcome, ${res.user.businessName}!` : 'Signed in',
-        body: `Logged in as ${res.user.email}`,
+        title: signup
+          ? t('login.toastWelcomeTitle', { businessName: res.user.businessName })
+          : t('login.toastSignedInTitle'),
+        body: t('login.toastEmailBody', { email: res.user.email }),
       })
       loginSession(res.token, res.user)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Authentication failed')
+      setError(err instanceof Error ? err.message : t('login.errAuthFailed'))
     } finally {
       setLoading(false)
     }
@@ -153,27 +158,27 @@ export function Login() {
               onClick={() => navigate('landing')}
               className="text-meta font-medium text-muted hover:text-fg transition-colors"
             >
-              ← Back to home
+              {t('login.backToHome')}
             </button>
           </div>
           <div className="mt-16 max-w-[520px] xl:mt-20">
-            <div className="text-meta font-medium tracking-[0.12em] text-primary-hi uppercase">TrueMarginHub V1 · Bangladesh F-Commerce</div>
-            <h1 className="mt-4 text-[34px] leading-[1.1] font-semibold tracking-[-0.035em] text-fg xl:text-display">
-              Know your true margin
+            <div className="text-meta font-medium tracking-[0.12em] text-primary-hi uppercase">{t('login.brandEyebrow')}</div>
+            <h1 className="mt-4 text-[34px] leading-[1.12] font-semibold tracking-[-0.035em] text-fg xl:text-display">
+              {t('login.brandHeadline1')}
               <br />
-              <span className="text-muted">on every order you ship.</span>
+              <span className="text-muted">{t('login.brandHeadline2')}</span>
             </h1>
             <p className="mt-5 max-w-[440px] text-[15px] leading-relaxed text-muted">
-              Reconcile Steadfast, Pathao, and RedX CSV exports against product COGS, packaging, return losses, and daily Meta ad spend.
+              {t('login.brandSubcopy')}
             </p>
           </div>
           <div className="flex flex-1 items-center py-16">
             <BrandVisual />
           </div>
           <div className="flex items-center gap-8 border-t border-line pt-6 text-meta text-muted">
-            <span>1 Account = 1 Business</span>
-            <span>BDT (৳) Unit Economics</span>
-            <span>SQLite / Prisma Persisted</span>
+            <span>{t('login.trust1')}</span>
+            <span>{t('login.trust2')}</span>
+            <span>{t('login.trust3')}</span>
           </div>
         </div>
       </section>
@@ -184,38 +189,55 @@ export function Login() {
           <button type="button" onClick={() => navigate('landing')} className="lg:hidden text-left">
             <Logo size="sm" />
           </button>
-          <span className="ml-auto text-meta text-muted">
-            {signup ? 'Have an account?' : 'New seller?'}{' '}
-            <button
-              type="button"
-              onClick={() => {
-                setMode(signup ? 'Sign in' : 'Create account')
-                setError(null)
-              }}
-              className="font-medium text-fg underline decoration-line underline-offset-4 hover:decoration-primary"
-            >
-              {signup ? 'Sign in' : 'Create account'}
-            </button>
-          </span>
+          <div className="ml-auto flex items-center gap-3">
+            <LanguageToggle size="sm" />
+            <span className="text-meta text-muted">
+              {signup ? t('login.haveAccount') : t('login.newSeller')}{' '}
+              <button
+                type="button"
+                onClick={() => {
+                  setMode(signup ? 'signin' : 'signup')
+                  setError(null)
+                }}
+                className="font-medium text-fg underline decoration-line underline-offset-4 hover:decoration-primary"
+              >
+                {signup ? t('login.signIn') : t('login.createAccount')}
+              </button>
+            </span>
+          </div>
         </div>
 
         <div className="mx-auto flex w-full max-w-[440px] flex-1 flex-col justify-center py-10">
           <div className="relative rounded-panel border border-line bg-surface p-6 shadow-raised sm:p-8">
             <span className="hairline-top absolute inset-x-10 top-0 h-px" />
-            <Segmented
-              size="md"
-              options={['Sign in', 'Create account'] as const}
-              value={mode}
-              onChange={(m) => {
-                setMode(m)
-                setError(null)
-              }}
-            />
+            <div className="inline-flex h-10 w-full rounded-control border border-line bg-elevated p-0.5 text-body">
+              {(
+                [
+                  { id: 'signin', label: t('login.signIn') },
+                  { id: 'signup', label: t('login.createAccount') },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    setMode(opt.id)
+                    setError(null)
+                  }}
+                  className={cx(
+                    'flex-1 rounded-[6px] font-medium transition-colors',
+                    mode === opt.id ? 'bg-primary text-white shadow-xs' : 'text-muted hover:text-fg',
+                  )}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
             <h2 className="mt-7 text-[26px] font-semibold tracking-[-0.03em] text-fg">
-              {signup ? 'Create your business account' : 'Welcome back'}
+              {signup ? t('login.signupTitle') : t('login.signinTitle')}
             </h2>
             <p className="mt-2 text-[14px] text-muted">
-              {signup ? 'Set up your F-commerce store workspace in seconds.' : 'Sign in to view your live True Margin dashboard.'}
+              {signup ? t('login.signupDesc') : t('login.signinDesc')}
             </p>
 
             {error && (
@@ -228,7 +250,7 @@ export function Login() {
               {signup && (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <TextField
-                    label="Full name"
+                    label={t('login.fullNameLabel')}
                     placeholder="Sabbir Karim"
                     required
                     value={name}
@@ -236,7 +258,7 @@ export function Login() {
                     icon={<User className="size-4" />}
                   />
                   <TextField
-                    label="Business name"
+                    label={t('login.businessNameLabel')}
                     placeholder="Deshi Style Co."
                     required
                     value={businessName}
@@ -247,7 +269,7 @@ export function Login() {
               )}
 
               <TextField
-                label="Email"
+                label={t('login.emailLabel')}
                 type="email"
                 placeholder="you@store.com"
                 required
@@ -258,11 +280,11 @@ export function Login() {
               />
 
               <TextField
-                label="Password"
+                label={t('login.passwordLabel')}
                 type={show ? 'text' : 'password'}
                 required
                 minLength={6}
-                placeholder={signup ? 'At least 6 characters' : 'Enter your password'}
+                placeholder={signup ? t('login.passwordPlaceholderSignup') : t('login.passwordPlaceholderSignin')}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 icon={<Lock className="size-4" />}
@@ -271,7 +293,7 @@ export function Login() {
                     type="button"
                     onClick={() => setShow((s) => !s)}
                     className="rounded-md p-1.5 text-subtle hover:text-fg"
-                    aria-label={show ? 'Hide password' : 'Show password'}
+                    aria-label={show ? t('login.hidePassword') : t('login.showPassword')}
                   >
                     {show ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
                   </button>
@@ -279,20 +301,20 @@ export function Login() {
               />
 
               <Button type="submit" variant="primary" size="lg" className="w-full" loading={loading}>
-                {signup ? 'Create business account' : 'Sign in'} {!loading && <ArrowRight className="size-4" />}
+                {signup ? t('login.submitSignup') : t('login.submitSignin')} {!loading && <ArrowRight className="size-4" />}
               </Button>
             </form>
 
             <div className="my-5 flex items-center gap-3">
               <div className="h-px flex-1 bg-line" />
-              <span className="text-micro uppercase tracking-wider text-subtle">or continue with</span>
+              <span className="text-micro uppercase tracking-wider text-subtle">{t('login.orContinueWith')}</span>
               <div className="h-px flex-1 bg-line" />
             </div>
 
             <div className="flex justify-center overflow-hidden rounded-control">
               <GoogleLogin
                 onSuccess={(res) => void handleGoogleSuccess(res)}
-                onError={() => setError('Google Sign-In was cancelled or failed. Please try again.')}
+                onError={() => setError(t('login.errGoogleFailed'))}
                 theme="filled_black"
                 shape="rectangular"
                 size="large"
@@ -304,9 +326,9 @@ export function Login() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-micro text-subtle">
-          <span>© 2026 TrueMarginHub</span>
+          <span>{t('login.footerRights')}</span>
           <span className="flex items-center gap-1.5">
-            <ShieldCheck className="size-3.5" /> JWT Authenticated · Scoped per Business
+            <ShieldCheck className="size-3.5" /> {t('login.footerSecurity')}
           </span>
         </div>
       </section>

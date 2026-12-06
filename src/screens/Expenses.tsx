@@ -3,11 +3,13 @@ import { Megaphone, Plus, Trash2, Wallet } from 'lucide-react'
 import { Badge, Button, Card, CardHeader, EmptyState, MetricCard, Skeleton, TextField } from '../components/ui'
 import { PageHeader } from '../components/Shell'
 import { useApp } from '../store'
+import { useTranslation } from '../lib/i18n'
 import { fmtBDT } from '../data'
 import { expensesApi, type ExpenseCategory, type ExpenseRecord } from '../lib/api'
 
 export function Expenses() {
   const { toast } = useApp()
+  const { t } = useTranslation()
   const [expenses, setExpenses] = useState<ExpenseRecord[]>([])
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -24,14 +26,14 @@ export function Expenses() {
       setExpenses(res.expenses)
     } catch (err) {
       toast({
-        title: 'Failed to load expenses',
-        body: err instanceof Error ? err.message : 'Unknown error',
+        title: t('expenses.toastLoadFailed'),
+        body: err instanceof Error ? err.message : t('common.unknownError'),
         tone: 'warning',
       })
     } finally {
       setLoading(false)
     }
-  }, [toast])
+  }, [t, toast])
 
   useEffect(() => {
     void load()
@@ -52,11 +54,14 @@ export function Expenses() {
       setExpenses((prev) => [res.expense, ...prev])
       setAmount('')
       setNote('')
-      toast({ title: 'Expense logged', body: `${fmtBDT(res.expense.amount)} added to ledger.` })
+      toast({
+        title: t('expenses.toastLogged'),
+        body: t('expenses.toastLoggedBody', { amount: fmtBDT(res.expense.amount) }),
+      })
     } catch (err) {
       toast({
-        title: 'Could not log expense',
-        body: err instanceof Error ? err.message : 'Unknown error',
+        title: t('expenses.toastLogFailed'),
+        body: err instanceof Error ? err.message : t('common.unknownError'),
         tone: 'warning',
       })
     } finally {
@@ -68,11 +73,15 @@ export function Expenses() {
     try {
       await expensesApi.remove(exp.id)
       setExpenses((prev) => prev.filter((item) => item.id !== exp.id))
-      toast({ title: 'Expense deleted', body: `${exp.title} removed.`, tone: 'info' })
+      toast({
+        title: t('expenses.toastRemoved'),
+        body: t('expenses.toastRemovedBody', { title: exp.title }),
+        tone: 'info',
+      })
     } catch (err) {
       toast({
-        title: 'Delete failed',
-        body: err instanceof Error ? err.message : 'Unknown error',
+        title: t('expenses.toastRemoveFailed'),
+        body: err instanceof Error ? err.message : t('common.unknownError'),
         tone: 'warning',
       })
     }
@@ -85,23 +94,40 @@ export function Expenses() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Ad Spend & Operational Expenses"
-        description="Log daily Meta ad spend and fixed operational costs (rent, salaries, utilities) to calculate True Net Margin."
-        meta={<Badge color="#4E9BFF">{expenses.length} Entries</Badge>}
+        title={t('expenses.pageTitle')}
+        description={t('expenses.pageDesc')}
+        meta={<Badge color="#4E9BFF">{t('expenses.entriesBadge', { count: expenses.length })}</Badge>}
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <MetricCard label="Meta Ad Spend" icon={<Megaphone className="size-5" />} value={fmtBDT(adSpendTotal)} foot="Deducted directly in True Margin Waterfall" />
-        <MetricCard label="Fixed Operational Costs" icon={<Wallet className="size-5" />} iconColor="#F4B860" value={fmtBDT(fixedTotal)} foot="Rent, salaries, packaging overhead" />
-        <MetricCard label="Other Expenses" icon={<Wallet className="size-5" />} iconColor="#929DB0" value={fmtBDT(otherTotal)} foot="Miscellaneous business expenses" />
+        <MetricCard
+          label={t('expenses.kpiAdSpendLabel')}
+          icon={<Megaphone className="size-5" />}
+          value={fmtBDT(adSpendTotal)}
+          foot={t('expenses.kpiAdSpendFoot')}
+        />
+        <MetricCard
+          label={t('expenses.kpiFixedLabel')}
+          icon={<Wallet className="size-5" />}
+          iconColor="#F4B860"
+          value={fmtBDT(fixedTotal)}
+          foot={t('expenses.kpiFixedFoot')}
+        />
+        <MetricCard
+          label={t('expenses.kpiOtherLabel')}
+          icon={<Wallet className="size-5" />}
+          iconColor="#929DB0"
+          value={fmtBDT(otherTotal)}
+          foot={t('expenses.kpiOtherFoot')}
+        />
       </div>
 
       {/* Inline Quick Log Form */}
       <Card className="p-5">
-        <CardHeader className="px-0 pt-0" title="Log Ad Spend or Fixed Cost" subtitle="Entries immediately reflect in your True Margin Dashboard" />
+        <CardHeader className="px-0 pt-0" title={t('expenses.logTitle')} subtitle={t('expenses.logDesc')} />
         <form onSubmit={handleAdd} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 items-end">
           <TextField
-            label="Date"
+            label={t('expenses.fieldDate')}
             type="date"
             required
             value={date}
@@ -109,44 +135,44 @@ export function Expenses() {
           />
 
           <label className="block">
-            <span className="mb-1.5 block text-meta font-medium text-muted">Category</span>
+            <span className="mb-1.5 block text-meta font-medium text-muted">{t('expenses.fieldCategory')}</span>
             <select
               value={category}
               onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
               className="h-11 w-full rounded-control border border-line bg-bg/70 px-3 text-[14px] text-fg focus:border-primary/60 focus:outline-none"
             >
-              <option value="AD_SPEND">Meta Ad Spend</option>
-              <option value="FIXED">Fixed Operational</option>
-              <option value="OTHER">Other Expense</option>
+              <option value="AD_SPEND">{t('expenses.catAdSpend')}</option>
+              <option value="FIXED">{t('expenses.catFixed')}</option>
+              <option value="OTHER">{t('expenses.catOther')}</option>
             </select>
           </label>
 
           <TextField
-            label="Amount (৳)"
+            label={t('expenses.fieldAmount')}
             type="number"
             min="1"
             step="0.01"
-            placeholder="e.g. 4500"
+            placeholder={t('expenses.amountPlaceholder')}
             required
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
           />
 
           <TextField
-            label="Note / Campaign Name"
-            placeholder="e.g. Eid Saree Campaign"
+            label={t('expenses.fieldNotes')}
+            placeholder={t('expenses.notesPlaceholder')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
 
           <Button type="submit" variant="primary" size="lg" loading={saving} className="w-full">
-            <Plus className="size-4" /> Log Expense
+            <Plus className="size-4" /> {t('expenses.logExpenseBtn')}
           </Button>
         </form>
       </Card>
 
       <Card className="overflow-hidden">
-        <CardHeader title="Expense Ledger" subtitle="All recorded Meta ad spend and operational costs" />
+        <CardHeader title={t('expenses.ledgerTitle')} subtitle={t('expenses.ledgerDesc')} />
         {loading ? (
           <div className="space-y-2 p-5">
             {[0, 1, 2].map((i) => (
@@ -156,19 +182,19 @@ export function Expenses() {
         ) : expenses.length === 0 ? (
           <EmptyState
             icon={<Wallet className="size-5" />}
-            title="No expenses logged yet"
-            body="Use the form above to log your daily Meta ad spend or monthly fixed costs."
+            title={t('expenses.emptyTitle')}
+            body={t('expenses.emptyBody')}
           />
         ) : (
           <div className="scroll-thin overflow-x-auto">
             <table className="w-full min-w-[680px] text-left text-body">
               <thead>
                 <tr className="border-y border-line bg-white/[0.015] text-meta text-subtle">
-                  <th className="px-5 py-3 font-medium">Date</th>
-                  <th className="px-3 py-3 font-medium">Title / Note</th>
-                  <th className="px-3 py-3 font-medium">Category</th>
-                  <th className="px-3 py-3 text-right font-medium">Amount</th>
-                  <th className="px-5 py-3 text-right font-medium">Action</th>
+                  <th className="px-5 py-3 font-medium">{t('expenses.thDate')}</th>
+                  <th className="px-3 py-3 font-medium">{t('expenses.thNote')}</th>
+                  <th className="px-3 py-3 font-medium">{t('expenses.thCategory')}</th>
+                  <th className="px-3 py-3 text-right font-medium">{t('expenses.thAmount')}</th>
+                  <th className="px-5 py-3 text-right font-medium">{t('expenses.thAction')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft">
@@ -180,7 +206,11 @@ export function Expenses() {
                     <td className="px-3 py-3.5 font-medium text-fg">{e.title}</td>
                     <td className="px-3 py-3.5">
                       <Badge color={e.category === 'AD_SPEND' ? '#7567F8' : e.category === 'FIXED' ? '#F4B860' : '#929DB0'}>
-                        {e.category === 'AD_SPEND' ? 'Meta Ad Spend' : e.category === 'FIXED' ? 'Fixed Operational' : 'Other'}
+                        {e.category === 'AD_SPEND'
+                          ? t('expenses.badgeAdSpend')
+                          : e.category === 'FIXED'
+                            ? t('expenses.badgeFixed')
+                            : t('expenses.badgeOther')}
                       </Badge>
                     </td>
                     <td className="px-3 py-3.5 text-right font-semibold tabular text-fg">{fmtBDT(e.amount)}</td>

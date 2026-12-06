@@ -18,9 +18,11 @@ import {
   X,
 } from 'lucide-react'
 import { Avatar, Badge, IconButton, Logo, Skeleton, cx } from './ui'
+import { LanguageToggle } from './LanguageToggle'
 import { MenuDivider, MenuItem, MenuLabel, Modal, Popover } from './overlay'
 import { useApp, type Page } from '../store'
-import { ranges, type RangeKey } from '../data'
+import { useTranslation } from '../lib/i18n'
+import type { RangeKey } from '../data'
 
 export interface NavGroupItem {
   id: Page
@@ -38,7 +40,15 @@ export const navGroups: NavGroupItem[] = [
 /* ---------------- Sidebar ---------------- */
 function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void }) {
   const { route, navigate, user } = useApp()
+  const { t } = useTranslation()
   const label = rail ? 'hidden xl:inline' : ''
+
+  const navLabel = (id: Page) => {
+    if (id === 'overview') return t('nav.overview')
+    if (id === 'products') return t('nav.products')
+    if (id === 'orders') return t('nav.orders')
+    return t('nav.expenses')
+  }
 
   return (
     <aside className={cx('flex h-full flex-col border-r border-line bg-sidebar', rail ? 'w-[72px] xl:w-[252px]' : 'w-[280px]')}>
@@ -53,11 +63,12 @@ function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
 
       <nav className="scroll-thin flex-1 space-y-1.5 overflow-y-auto px-3 py-5" aria-label="Primary">
         <div className={cx('px-3 pb-2 text-micro font-medium tracking-[0.08em] text-subtle uppercase', label, rail && 'xl:block')}>
-          V1 Workspace
+          {t('shell.workspaceGroup')}
         </div>
 
         {navGroups.map((g) => {
           const active = route === g.id
+          const itemLabel = navLabel(g.id)
           return (
             <button
               key={g.id}
@@ -65,7 +76,7 @@ function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
                 navigate(g.id)
                 onNavigate?.()
               }}
-              title={g.label}
+              title={itemLabel}
               aria-current={active ? 'page' : undefined}
               className={cx(
                 'group relative flex h-10 w-full items-center gap-3 rounded-control text-body font-medium transition-all duration-150',
@@ -76,7 +87,7 @@ function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
               )}
             >
               <g.icon className={cx('size-[18px] shrink-0 transition-colors', active ? 'text-primary-hi' : 'text-subtle group-hover:text-muted')} strokeWidth={1.75} />
-              <span className={cx('flex-1 truncate text-left', label)}>{g.label}</span>
+              <span className={cx('flex-1 truncate text-left', label)}>{itemLabel}</span>
             </button>
           )
         })}
@@ -84,21 +95,21 @@ function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
         {user?.isAdmin && (
           <div className="pt-4">
             <div className={cx('px-3 pb-2 text-micro font-medium tracking-[0.08em] text-subtle uppercase', label, rail && 'xl:block')}>
-              Administration
+              {t('shell.adminGroup')}
             </div>
             <button
               onClick={() => {
                 navigate('admin')
                 onNavigate?.()
               }}
-              title="Admin Console"
+              title={t('shell.adminConsole')}
               className={cx(
                 'group relative flex h-10 w-full items-center gap-3 rounded-control text-body font-medium transition-all duration-150 text-muted hover:bg-white/[0.04] hover:text-fg',
                 rail ? 'justify-center xl:justify-start xl:px-3' : 'px-3',
               )}
             >
               <Shield className="size-[18px] shrink-0 text-primary-hi" strokeWidth={1.75} />
-              <span className={cx('flex-1 truncate text-left', label)}>Admin Console</span>
+              <span className={cx('flex-1 truncate text-left', label)}>{t('shell.adminConsole')}</span>
             </button>
           </div>
         )}
@@ -106,10 +117,10 @@ function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
 
       <div className={cx('m-3 rounded-card border border-line bg-surface p-3.5', rail && 'hidden xl:block')}>
         <div className="flex items-center justify-between text-meta font-medium text-fg">
-          <span>TrueMarginHub V1</span>
-          <Badge color="#31C48D">Live SQLite</Badge>
+          <span>{t('shell.v1Title')}</span>
+          <Badge color="#31C48D">{t('shell.footerBadge')}</Badge>
         </div>
-        <p className="mt-1.5 text-micro text-subtle">1 User · 1 Business · True Net Margin Engine</p>
+        <p className="mt-1.5 text-micro text-subtle">{t('shell.footerSub')}</p>
       </div>
     </aside>
   )
@@ -118,13 +129,22 @@ function Sidebar({ rail, onNavigate }: { rail?: boolean; onNavigate?: () => void
 /* ---------------- Quick Module Search ---------------- */
 function SearchResults({ q, onPick }: { q: string; onPick: () => void }) {
   const { navigate } = useApp()
+  const { t } = useTranslation()
   const term = q.trim().toLowerCase()
-  const pages = navGroups.filter((p) => !term || p.label.toLowerCase().includes(term))
+  const getLabel = (id: Page) => {
+    if (id === 'overview') return t('nav.overview')
+    if (id === 'products') return t('nav.products')
+    if (id === 'orders') return t('nav.orders')
+    return t('nav.expenses')
+  }
+  const pages = navGroups
+    .map((p) => ({ ...p, localizedLabel: getLabel(p.id) }))
+    .filter((p) => !term || p.localizedLabel.toLowerCase().includes(term) || p.label.toLowerCase().includes(term))
 
   return (
     <div className="max-h-[60vh] overflow-y-auto">
-      <MenuLabel>Jump to module</MenuLabel>
-      {pages.length === 0 && <div className="px-2.5 py-3 text-body text-muted">No modules match “{q}”.</div>}
+      <MenuLabel>{t('shell.jumpModuleTitle')}</MenuLabel>
+      {pages.length === 0 && <div className="px-2.5 py-3 text-body text-muted">{t('shell.noModuleMatches', { q })}</div>}
       {pages.map((p) => (
         <MenuItem
           key={p.id}
@@ -135,7 +155,7 @@ function SearchResults({ q, onPick }: { q: string; onPick: () => void }) {
           }}
           hint="↵"
         >
-          {p.label}
+          {p.localizedLabel}
         </MenuItem>
       ))}
     </div>
@@ -143,6 +163,7 @@ function SearchResults({ q, onPick }: { q: string; onPick: () => void }) {
 }
 
 function GlobalSearch() {
+  const { t } = useTranslation()
   const [q, setQ] = useState('')
   const [open, setOpen] = useState(false)
   const [mobile, setMobile] = useState(false)
@@ -176,8 +197,8 @@ function GlobalSearch() {
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onFocus={() => setOpen(true)}
-          placeholder="Jump to module (⌘K)…"
-          aria-label="Quick module search"
+          placeholder={t('shell.searchPlaceholderShort')}
+          aria-label={t('shell.jumpModuleTitle')}
           className="h-9 w-full rounded-control border border-line bg-bg/60 pr-12 pl-9 text-body text-fg transition focus:border-primary/60 focus:bg-bg focus:shadow-focus focus:outline-none"
         />
         <kbd className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 rounded border border-line bg-elevated px-1.5 py-px font-mono text-micro text-muted">⌘K</kbd>
@@ -194,15 +215,15 @@ function GlobalSearch() {
           </div>
         )}
       </div>
-      <IconButton label="Search" className="md:hidden" onClick={() => setMobile(true)}>
+      <IconButton label={t('shell.jumpModuleTitle')} className="md:hidden" onClick={() => setMobile(true)}>
         <Search className="size-[18px]" />
       </IconButton>
-      <Modal open={mobile} onClose={() => setMobile(false)} title="Jump to module" size="md">
+      <Modal open={mobile} onClose={() => setMobile(false)} title={t('shell.jumpModuleTitle')} size="md">
         <input
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Jump to module…"
+          placeholder={t('shell.searchPlaceholderMobile')}
           className="mb-3 h-11 w-full rounded-control border border-line bg-bg px-3.5 text-[15px] text-fg focus:border-primary/60 focus:shadow-focus focus:outline-none"
         />
         <SearchResults
@@ -220,7 +241,8 @@ function GlobalSearch() {
 /* ---------------- Topbar widgets ---------------- */
 function BusinessBadge() {
   const { user } = useApp()
-  const name = user?.businessName || 'My Business'
+  const { t } = useTranslation()
+  const name = user?.businessName || t('shell.businessFallback')
   const initials = name
     .split(' ')
     .filter(Boolean)
@@ -243,7 +265,13 @@ function BusinessBadge() {
 
 function RangePicker() {
   const { range, setRange } = useApp()
+  const { t } = useTranslation()
   const v1Ranges: RangeKey[] = ['Today', '7D', '30D']
+  const rangeMeta: Record<RangeKey, { label: string; span: string; short: string }> = {
+    Today: { label: t('ranges.todayLabel'), span: t('ranges.todaySpan'), short: t('ranges.todayShort') },
+    '7D': { label: t('ranges.sevenDaysLabel'), span: t('ranges.sevenDaysSpan'), short: t('ranges.sevenDaysShort') },
+    '30D': { label: t('ranges.thirtyDaysLabel'), span: t('ranges.thirtyDaysSpan'), short: t('ranges.thirtyDaysShort') },
+  }
   return (
     <Popover
       align="right"
@@ -255,14 +283,14 @@ function RangePicker() {
           className={cx('inline-flex h-9 items-center gap-2 rounded-control border border-line px-3 text-body transition-colors hover:bg-hover', open ? 'bg-hover' : 'bg-elevated')}
         >
           <CalendarDays className="size-4 text-subtle" />
-          <span className="hidden font-medium text-fg lg:inline">{ranges[range].label}</span>
-          <span className="font-medium text-fg lg:hidden">{range}</span>
+          <span className="hidden font-medium text-fg lg:inline">{rangeMeta[range].label}</span>
+          <span className="font-medium text-fg lg:hidden">{rangeMeta[range].short}</span>
         </button>
       )}
     >
       {(close) => (
         <>
-          <MenuLabel>Date range</MenuLabel>
+          <MenuLabel>{t('shell.dateRangeTitle')}</MenuLabel>
           {v1Ranges.map((k) => (
             <button
               key={k}
@@ -273,8 +301,8 @@ function RangePicker() {
               className="flex w-full items-center gap-3 rounded-control px-2.5 py-2 text-left hover:bg-hover"
             >
               <span className="flex-1">
-                <span className="block text-body text-fg">{ranges[k].label}</span>
-                <span className="block text-meta text-subtle">{ranges[k].span}</span>
+                <span className="block text-body text-fg">{rangeMeta[k].label}</span>
+                <span className="block text-meta text-subtle">{rangeMeta[k].span}</span>
               </span>
               {k === range && <Check className="size-4 text-primary-hi" />}
             </button>
@@ -287,6 +315,7 @@ function RangePicker() {
 
 function HelpMenu() {
   const { toast } = useApp()
+  const { t } = useTranslation()
   const [shortcuts, setShortcuts] = useState(false)
   return (
     <>
@@ -302,23 +331,45 @@ function HelpMenu() {
       >
         {(close) => (
           <>
-            <MenuItem icon={<BookOpen className="size-4" />} onClick={() => (close(), toast({ title: 'V1 Guide', body: 'Add Products with COGS, import Steadfast/Pathao/RedX CSVs, and log Meta Ad Spend.', tone: 'info' }))}>
-              V1 Quick Guide
+            <MenuItem
+              icon={<BookOpen className="size-4" />}
+              onClick={() => (
+                close(),
+                toast({
+                  title: t('shell.quickGuideToastTitle'),
+                  body: t('shell.quickGuideToastBody'),
+                  tone: 'info',
+                })
+              )}
+            >
+              {t('shell.quickGuideTitle')}
             </MenuItem>
             <MenuItem icon={<Keyboard className="size-4" />} hint="?" onClick={() => (close(), setShortcuts(true))}>
-              Keyboard shortcuts
+              {t('shell.keyboardShortcuts')}
             </MenuItem>
-            <MenuItem icon={<LifeBuoy className="size-4" />} onClick={() => (close(), toast({ title: 'Support', body: 'Contact support@truemarginhub.com' }))}>
-              Contact support
+            <MenuItem
+              icon={<LifeBuoy className="size-4" />}
+              onClick={() => (
+                close(),
+                toast({ title: t('shell.supportToastTitle'), body: t('shell.supportToastBody') })
+              )}
+            >
+              {t('shell.contactSupport')}
             </MenuItem>
           </>
         )}
       </Popover>
-      <Modal open={shortcuts} onClose={() => setShortcuts(false)} title="Keyboard shortcuts" description="Move faster across TrueMarginHub." size="sm">
+      <Modal
+        open={shortcuts}
+        onClose={() => setShortcuts(false)}
+        title={t('shell.keyboardShortcuts')}
+        description={t('shell.keyboardShortcutsDesc')}
+        size="sm"
+      >
         <div className="divide-y divide-line">
           {[
-            ['Quick module search', '⌘ K'],
-            ['Close panel or dialog', 'Esc'],
+            [t('shell.shortcutSearch'), '⌘ K'],
+            [t('shell.shortcutClose'), 'Esc'],
           ].map(([l, k]) => (
             <div key={l} className="flex items-center justify-between py-2.5 text-body">
               <span className="text-muted">{l}</span>
@@ -333,7 +384,8 @@ function HelpMenu() {
 
 function ProfileMenu() {
   const { user, logout, navigate } = useApp()
-  const displayName = user?.name || 'Seller'
+  const { t } = useTranslation()
+  const displayName = user?.name || t('shell.sellerFallback')
   const displayEmail = user?.email || ''
 
   return (
@@ -364,7 +416,7 @@ function ProfileMenu() {
                 navigate('admin')
               }}
             >
-              Admin Console
+              {t('shell.adminConsole')}
             </MenuItem>
           )}
           <MenuItem
@@ -375,7 +427,7 @@ function ProfileMenu() {
               logout()
             }}
           >
-            Sign out
+            {t('shell.signOut')}
           </MenuItem>
         </>
       )}
@@ -384,9 +436,10 @@ function ProfileMenu() {
 }
 
 function Topbar({ onMenu }: { onMenu: () => void }) {
+  const { t } = useTranslation()
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-line bg-bg/85 px-3 backdrop-blur-xl sm:gap-3 sm:px-6">
-      <IconButton label="Open navigation" className="lg:hidden" onClick={onMenu}>
+      <IconButton label={t('shell.openNav')} className="lg:hidden" onClick={onMenu}>
         <Menu className="size-5" />
       </IconButton>
       <span className="sm:hidden">
@@ -398,10 +451,11 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
       <BusinessBadge />
       <span className="hidden h-5 w-px bg-line md:block" />
       <GlobalSearch />
-      <div className="ml-auto flex items-center gap-1 sm:gap-1.5">
+      <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        <LanguageToggle size="sm" />
         <RangePicker />
         <HelpMenu />
-        <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
+        <span className="mx-0.5 hidden h-5 w-px bg-line sm:block" />
         <ProfileMenu />
       </div>
     </header>
@@ -410,21 +464,22 @@ function Topbar({ onMenu }: { onMenu: () => void }) {
 
 function MobileTabs() {
   const { route, navigate } = useApp()
+  const { t } = useTranslation()
   const tabs: { id: Page; label: string; icon: typeof LayoutGrid }[] = [
-    { id: 'overview', label: 'Dashboard', icon: LayoutGrid },
-    { id: 'products', label: 'Products', icon: Package },
-    { id: 'orders', label: 'Orders', icon: ShoppingBag },
-    { id: 'expenses', label: 'Expenses', icon: Wallet },
+    { id: 'overview', label: t('nav.overviewShort'), icon: LayoutGrid },
+    { id: 'products', label: t('nav.productsShort'), icon: Package },
+    { id: 'orders', label: t('nav.ordersShort'), icon: ShoppingBag },
+    { id: 'expenses', label: t('nav.expensesShort'), icon: Wallet },
   ]
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-sidebar/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden" aria-label="Mobile">
-      {tabs.map((t) => {
-        const active = route === t.id
+      {tabs.map((tab) => {
+        const active = route === tab.id
         return (
-          <button key={t.id} onClick={() => navigate(t.id)} className={cx('relative flex h-16 flex-col items-center justify-center gap-1 text-[10.5px] font-medium', active ? 'text-fg' : 'text-subtle')}>
+          <button key={tab.id} onClick={() => navigate(tab.id)} className={cx('relative flex h-16 flex-col items-center justify-center gap-1 px-1 text-[10.5px] font-medium truncate', active ? 'text-fg' : 'text-subtle')}>
             {active && <span className="absolute top-0 h-[2px] w-8 rounded-full bg-primary" />}
-            <t.icon className={cx('size-5', active && 'text-primary-hi')} strokeWidth={1.75} />
-            {t.label}
+            <tab.icon className={cx('size-5', active && 'text-primary-hi')} strokeWidth={1.75} />
+            <span className="truncate max-w-full">{tab.label}</span>
           </button>
         )
       })}
@@ -452,13 +507,14 @@ function PageSkeleton() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const { route, systemSettings } = useApp()
+  const { t } = useTranslation()
   const [drawer, setDrawer] = useState(false)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     setLoading(true)
-    const t = setTimeout(() => setLoading(false), 120)
-    return () => clearTimeout(t)
+    const timer = setTimeout(() => setLoading(false), 120)
+    return () => clearTimeout(timer)
   }, [route])
 
   return (
@@ -468,11 +524,11 @@ export function Shell({ children }: { children: ReactNode }) {
         <Sidebar rail />
       </div>
       {drawer && (
-        <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal aria-label="Navigation">
+        <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal aria-label={t('shell.menuNav')}>
           <div className="absolute inset-0 animate-fade bg-[#05080F]/70" onClick={() => setDrawer(false)} />
           <div className="relative h-full w-fit animate-drawer-left shadow-pop">
             <Sidebar onNavigate={() => setDrawer(false)} />
-            <button onClick={() => setDrawer(false)} className="absolute top-4 -right-12 flex size-9 items-center justify-center rounded-control border border-line bg-elevated text-muted" aria-label="Close navigation">
+            <button onClick={() => setDrawer(false)} className="absolute top-4 -right-12 flex size-9 items-center justify-center rounded-control border border-line bg-elevated text-muted" aria-label={t('shell.closeNav')}>
               <X className="size-4" />
             </button>
           </div>

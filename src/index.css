@@ -1,11 +1,28 @@
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'FN Badhon Anmona';
+  src: url('/fonts/fn-badhon-anmona-unicode.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'FN Badhon Anmona';
+  src: url('/fonts/fn-badhon-anmona-unicode-italic.ttf') format('truetype');
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+
 /*
   TrueMarginHub design tokens — Modern Fintech CRM (dark)
   Color · typography · radius · elevation · motion. Spacing uses Tailwind's 4px scale.
 */
 @theme {
   --font-sans: 'Geist', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-bangla: 'FN Badhon Anmona', 'Geist', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Surfaces */
@@ -134,6 +151,10 @@
 }
 
 @layer utilities {
+  .font-bangla {
+    font-family: var(--font-bangla);
+    line-height: 1.65;
+  }
   .tabular {
     font-variant-numeric: tabular-nums;
   }

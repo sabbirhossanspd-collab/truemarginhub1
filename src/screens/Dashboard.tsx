@@ -11,18 +11,25 @@ import {
   Upload,
   Wallet,
 } from 'lucide-react'
-import { Badge, Button, Card, CardHeader, EmptyState, MetricCard, Segmented, Skeleton, cx } from '../components/ui'
+import { Badge, Button, Card, CardHeader, EmptyState, MetricCard, Skeleton, cx } from '../components/ui'
 import { LineChart } from '../components/charts'
 import { PageHeader } from '../components/Shell'
 import { useApp } from '../store'
+import { useTranslation } from '../lib/i18n'
 import { fmtBDT, fmtCompact, ranges, type RangeKey } from '../data'
 import { financeApi, type TrueMarginResponse } from '../lib/api'
 
 export function Dashboard() {
   const { range, setRange, navigate, toast } = useApp()
+  const { t } = useTranslation()
   const [data, setData] = useState<TrueMarginResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  const rangeSpan =
+    range === 'Today' ? t('ranges.todaySpan') : range === '7D' ? t('ranges.sevenDaysSpan') : t('ranges.thirtyDaysSpan')
+  const rangeLabel =
+    range === 'Today' ? t('ranges.todayLabel') : range === '7D' ? t('ranges.sevenDaysLabel') : t('ranges.thirtyDaysLabel')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -31,13 +38,13 @@ export function Dashboard() {
       const res = await financeApi.getTrueMargin(ranges[range].apiParam)
       setData(res)
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to load True Margin metrics'
+      const msg = err instanceof Error ? err.message : t('dashboard.loadErrorDefault')
       setError(msg)
-      toast({ title: 'Could not load dashboard', body: msg, tone: 'warning' })
+      toast({ title: t('dashboard.loadErrorTitle'), body: msg, tone: 'warning' })
     } finally {
       setLoading(false)
     }
-  }, [range, toast])
+  }, [range, t, toast])
 
   useEffect(() => {
     void load()
@@ -57,71 +64,92 @@ export function Dashboard() {
   const waterfallRows = wf
     ? [
         {
-          label: 'Gross Sales (Delivered COD)',
+          label: t('dashboard.wfGrossTitle'),
           amount: wf.grossRevenue,
           isCredit: true,
           color: '#31C48D',
-          desc: `${counts?.deliveredOrders ?? 0} delivered orders`,
+          desc: t('dashboard.wfGrossDesc', { count: counts?.deliveredOrders ?? 0 }),
         },
         {
-          label: 'COGS & Packaging',
+          label: t('dashboard.wfCogsTitle'),
           amount: -wf.cogsAndPackaging,
           isCredit: false,
           color: '#929DB0',
-          desc: 'Product cost + packaging on delivered orders',
+          desc: t('dashboard.wfCogsDesc'),
         },
         {
-          label: 'Courier & COD Fees',
+          label: t('dashboard.wfCourierTitle'),
           amount: -wf.courierAndCodFees,
           isCredit: false,
           color: '#4E9BFF',
-          desc: 'Delivery + COD collection charges on delivered parcels',
+          desc: t('dashboard.wfCourierDesc'),
         },
         {
-          label: 'Return Loss',
+          label: t('dashboard.wfReturnTitle'),
           amount: -wf.returnLoss,
           isCredit: false,
           color: '#F16B75',
-          desc: `${counts?.returnedOrders ?? 0} returned orders (${counts?.returnRatePct ?? 0}% return rate)`,
+          desc: t('dashboard.wfReturnDesc', {
+            count: counts?.returnedOrders ?? 0,
+            rate: counts?.returnRatePct ?? 0,
+          }),
         },
         {
-          label: 'Meta Ad Spend',
+          label: t('dashboard.wfAdsTitle'),
           amount: -wf.adSpend,
           isCredit: false,
           color: '#7567F8',
-          desc: 'Logged daily ad spend in selected period',
+          desc: t('dashboard.wfAdsDesc'),
         },
         {
-          label: 'Fixed & Other Expenses',
+          label: t('dashboard.wfFixedTitle'),
           amount: -wf.fixedAndOtherExpenses,
           isCredit: false,
           color: '#F4B860',
-          desc: 'Rent, salaries, utilities & miscellaneous',
+          desc: t('dashboard.wfFixedDesc'),
         },
       ]
     : []
 
+  const rangeTabs: { id: RangeKey; label: string }[] = [
+    { id: 'Today', label: t('ranges.todayShort') },
+    { id: '7D', label: t('ranges.sevenDaysShort') },
+    { id: '30D', label: t('ranges.thirtyDaysShort') },
+  ]
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="True Margin Dashboard"
-        description={`Real unit economics for ${ranges[range].span} — reconciled from SQLite orders, COGS, courier fees & expenses.`}
+        title={t('dashboard.pageTitle')}
+        description={t('dashboard.pageDesc', { span: rangeSpan })}
         meta={
           wf && (
             <Badge color={wf.trueNetProfit >= 0 ? '#31C48D' : '#F16B75'}>
-              Net Margin: {wf.trueNetMarginPct.toFixed(1)}%
+              {t('dashboard.netMarginBadge', { pct: wf.trueNetMarginPct.toFixed(1) })}
             </Badge>
           )
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Segmented
-              options={['Today', '7D', '30D'] as RangeKey[]}
-              value={range}
-              onChange={setRange}
-            />
+            <div role="tablist" aria-label={t('ranges.rangeLabel')} className="inline-flex h-9 items-center rounded-control border border-line bg-elevated p-0.5 text-meta">
+              {rangeTabs.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={range === item.id}
+                  onClick={() => setRange(item.id)}
+                  className={cx(
+                    'rounded-[6px] px-2.5 py-1 font-medium transition-colors whitespace-nowrap',
+                    range === item.id ? 'bg-primary text-white shadow-xs' : 'text-muted hover:text-fg',
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
             <Button variant="secondary" onClick={() => void load()} loading={loading}>
-              {!loading && <RefreshCw className="size-4 text-muted" />} Refresh
+              {!loading && <RefreshCw className="size-4 text-muted" />} {t('dashboard.refreshBtn')}
             </Button>
           </div>
         }
@@ -140,11 +168,11 @@ export function Dashboard() {
         <Card className="p-6">
           <EmptyState
             icon={<TrendingDown className="size-5 text-danger" />}
-            title="Unable to fetch True Margin data"
+            title={t('dashboard.errorTitle')}
             body={error}
             action={
               <Button variant="primary" onClick={() => void load()}>
-                Retry
+                {t('dashboard.retryBtn')}
               </Button>
             }
           />
@@ -153,18 +181,18 @@ export function Dashboard() {
         <Card className="p-6">
           <EmptyState
             icon={<CircleDollarSign className="size-5 text-primary-hi" />}
-            title="No orders or expenses logged in this period"
-            body="Add your product SKUs with COGS, import a Steadfast/Pathao/RedX CSV or add an order, and log Meta ad spend to see your True Net Margin."
+            title={t('dashboard.emptyPeriodTitle')}
+            body={t('dashboard.emptyPeriodBody')}
             action={
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="secondary" onClick={() => navigate('products')}>
-                  <Package className="size-4" /> Add Products & COGS
+                  <Package className="size-4" /> {t('dashboard.ctaAddProducts')}
                 </Button>
                 <Button variant="primary" onClick={() => navigate('orders')}>
-                  <Upload className="size-4" /> Import Orders CSV
+                  <Upload className="size-4" /> {t('dashboard.ctaImportOrders')}
                 </Button>
                 <Button variant="secondary" onClick={() => navigate('expenses')}>
-                  <Wallet className="size-4" /> Log Ad Spend
+                  <Wallet className="size-4" /> {t('dashboard.ctaLogAdSpend')}
                 </Button>
               </div>
             }
@@ -178,13 +206,16 @@ export function Dashboard() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
               <MetricCard
                 highlight
-                label="Gross Sales (Delivered)"
+                label={t('dashboard.kpiGrossLabel')}
                 icon={<CircleDollarSign className="size-[18px]" />}
                 value={fmtBDT(wf.grossRevenue)}
-                foot={`${counts.deliveredOrders} delivered · ${counts.pendingOrders} pending`}
+                foot={t('dashboard.kpiGrossFoot', {
+                  delivered: counts.deliveredOrders,
+                  pending: counts.pendingOrders,
+                })}
               />
               <MetricCard
-                label="True Net Profit"
+                label={t('dashboard.kpiNetLabel')}
                 icon={<Percent className="size-[18px]" />}
                 iconColor={wf.trueNetProfit >= 0 ? '#31C48D' : '#F16B75'}
                 value={
@@ -192,21 +223,27 @@ export function Dashboard() {
                     {fmtBDT(wf.trueNetProfit)}
                   </span>
                 }
-                foot={`${wf.trueNetMarginPct.toFixed(1)}% true net margin`}
+                foot={t('dashboard.kpiNetFoot', { pct: wf.trueNetMarginPct.toFixed(1) })}
               />
               <MetricCard
-                label="Return Rate & Loss"
+                label={t('dashboard.kpiReturnLabel')}
                 icon={<Truck className="size-[18px]" />}
                 iconColor="#F16B75"
                 value={`${counts.returnRatePct.toFixed(1)}%`}
-                foot={`${counts.returnedOrders} returned · ${fmtBDT(wf.returnLoss)} lost`}
+                foot={t('dashboard.kpiReturnFoot', {
+                  returned: counts.returnedOrders,
+                  loss: fmtBDT(wf.returnLoss),
+                })}
               />
               <MetricCard
-                label="Ad Spend & Fixed Costs"
+                label={t('dashboard.kpiAdFixedLabel')}
                 icon={<Wallet className="size-[18px]" />}
                 iconColor="#7567F8"
                 value={fmtBDT(wf.adSpend + wf.fixedAndOtherExpenses)}
-                foot={`Ads ${fmtCompact(wf.adSpend)} · Fixed ${fmtCompact(wf.fixedAndOtherExpenses)}`}
+                foot={t('dashboard.kpiAdFixedFoot', {
+                  ads: fmtCompact(wf.adSpend),
+                  fixed: fmtCompact(wf.fixedAndOtherExpenses),
+                })}
               />
             </div>
 
@@ -215,11 +252,11 @@ export function Dashboard() {
               <Card className="p-5 xl:col-span-7">
                 <CardHeader
                   className="px-0 pt-0"
-                  title="True Margin Profit Waterfall"
-                  subtitle="Gross Sales − COGS − Courier/COD Fees − Return Loss − Ad Spend − Fixed Costs"
+                  title={t('dashboard.waterfallCardTitle')}
+                  subtitle={t('dashboard.waterfallCardDesc')}
                   action={
                     <Badge color={wf.trueNetProfit >= 0 ? '#31C48D' : '#F16B75'}>
-                      {wf.trueNetMarginPct.toFixed(1)}% Net Margin
+                      {t('dashboard.waterfallNetBadge', { pct: wf.trueNetMarginPct.toFixed(1) })}
                     </Badge>
                   }
                 />
@@ -256,10 +293,10 @@ export function Dashboard() {
                   >
                     <div>
                       <div className={cx('text-[15px] font-bold', wf.trueNetProfit >= 0 ? 'text-success' : 'text-danger')}>
-                        True Net Profit
+                        {t('dashboard.wfFinalTitle')}
                       </div>
                       <div className="text-micro text-muted">
-                        Actual cash profit after all product, courier, return, ad & fixed costs
+                        {t('dashboard.wfFinalDesc')}
                       </div>
                     </div>
                     <div className="text-right">
@@ -267,7 +304,7 @@ export function Dashboard() {
                         {fmtBDT(wf.trueNetProfit)}
                       </div>
                       <div className="text-micro font-medium text-muted tabular">
-                        {wf.trueNetMarginPct.toFixed(1)}% of Gross Revenue
+                        {t('dashboard.wfFinalMarginSub', { pct: wf.trueNetMarginPct.toFixed(1) })}
                       </div>
                     </div>
                   </div>
@@ -277,16 +314,16 @@ export function Dashboard() {
               <Card className="p-5 xl:col-span-5">
                 <CardHeader
                   className="px-0 pt-0"
-                  title="Daily Revenue vs Net Profit"
-                  subtitle={`${ranges[range].label} trend`}
+                  title={t('dashboard.trendTitle')}
+                  subtitle={t('dashboard.trendDesc', { label: rangeLabel })}
                 />
                 {data && data.dailySeries.length > 0 ? (
                   <div className="pt-2">
                     <LineChart
                       labels={data.dailySeries.map((d) => d.label)}
                       series={[
-                        { name: 'Revenue', data: data.dailySeries.map((d) => d.revenue), color: '#7567F8', fill: true },
-                        { name: 'Net Profit', data: data.dailySeries.map((d) => d.profit), color: '#31C48D', fill: true },
+                        { name: t('dashboard.trendSeriesRevenue'), data: data.dailySeries.map((d) => d.revenue), color: '#7567F8', fill: true },
+                        { name: t('dashboard.trendSeriesProfit'), data: data.dailySeries.map((d) => d.profit), color: '#31C48D', fill: true },
                       ]}
                       height={310}
                       format={(v) => fmtCompact(v)}
@@ -295,8 +332,8 @@ export function Dashboard() {
                 ) : (
                   <EmptyState
                     icon={<ShoppingBag className="size-5" />}
-                    title="No daily trend points"
-                    body="Add orders or expenses to visualize daily revenue vs net profit."
+                    title={t('dashboard.trendEmptyTitle')}
+                    body={t('dashboard.trendEmptyBody')}
                   />
                 )}
               </Card>
@@ -305,15 +342,15 @@ export function Dashboard() {
             {/* SKU-wise Profit / Loss Table */}
             <Card className="overflow-hidden">
               <CardHeader
-                title="SKU-Wise Profit & Loss Breakdown"
-                subtitle="Per-SKU performance before business-wide ad spend and fixed overhead"
+                title={t('dashboard.skuTableTitle')}
+                subtitle={t('dashboard.skuTableDesc')}
                 action={
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     <Button size="sm" variant="ghost" onClick={() => navigate('products')}>
-                      Manage COGS <ArrowRight className="size-3.5" />
+                      {t('dashboard.manageCogsBtn')} <ArrowRight className="size-3.5" />
                     </Button>
                     <Button size="sm" variant="ghost" onClick={() => navigate('orders')}>
-                      Manage Orders <ArrowRight className="size-3.5" />
+                      {t('dashboard.manageOrdersBtn')} <ArrowRight className="size-3.5" />
                     </Button>
                   </div>
                 }
@@ -322,11 +359,11 @@ export function Dashboard() {
               {data && data.skuBreakdown.length === 0 ? (
                 <EmptyState
                   icon={<Package className="size-5" />}
-                  title="No orders found in this date range"
-                  body="Import a Steadfast, Pathao, or RedX CSV or log an order to see SKU-level profitability."
+                  title={t('dashboard.skuEmptyTitle')}
+                  body={t('dashboard.skuEmptyBody')}
                   action={
                     <Button variant="primary" onClick={() => navigate('orders')}>
-                      Go to Orders & Reconciliation
+                      {t('dashboard.goToOrdersBtn')}
                     </Button>
                   }
                 />
@@ -335,15 +372,15 @@ export function Dashboard() {
                   <table className="w-full min-w-[820px] text-left text-body">
                     <thead>
                       <tr className="border-y border-line bg-white/[0.015] text-meta text-subtle">
-                        <th className="px-5 py-3 font-medium">Product / SKU</th>
-                        <th className="px-3 py-3 text-right font-medium">Delivered</th>
-                        <th className="px-3 py-3 text-right font-medium">Returned</th>
-                        <th className="px-3 py-3 text-right font-medium">Return Rate</th>
-                        <th className="px-3 py-3 text-right font-medium">Revenue</th>
-                        <th className="px-3 py-3 text-right font-medium">COGS & Pkg</th>
-                        <th className="px-3 py-3 text-right font-medium">Courier & Return Cost</th>
-                        <th className="px-3 py-3 text-right font-medium">Net Contribution</th>
-                        <th className="px-5 py-3 text-right font-medium">Margin %</th>
+                        <th className="px-5 py-3 font-medium">{t('dashboard.thProductSku')}</th>
+                        <th className="px-3 py-3 text-right font-medium">{t('dashboard.thDelivered')}</th>
+                        <th className="px-3 py-3 text-right font-medium">{t('dashboard.thReturned')}</th>
+                        <th className="px-3 py-3 text-right font-medium">{t('dashboard.thReturnRate')}</th>
+                        <th className="px-3 py-3 text-right font-medium">{t('dashboard.thRevenue')}</th>
+                        <th className="px-3 py-3 text-right font-medium">{t('dashboard.thCogsPkg')}</th>
+                        <th className="px-3 py-3 text-right font-medium">{t('dashboard.thCourierReturn')}</th>
+                        <th className="px-3 py-3 text-right font-medium">{t('dashboard.thNetContribution')}</th>
+                        <th className="px-5 py-3 text-right font-medium">{t('dashboard.thMarginPct')}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line-soft">

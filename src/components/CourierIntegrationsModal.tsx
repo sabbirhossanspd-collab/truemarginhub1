@@ -3,6 +3,7 @@ import { Check, CheckCircle2, Copy, KeyRound, Truck } from 'lucide-react'
 import { Badge, Button, TextField } from './ui'
 import { Modal } from './overlay'
 import { useApp } from '../store'
+import { useTranslation } from '../lib/i18n'
 import { fmtBDT } from '../data'
 import { trackCourierConnect } from '../lib/tracking'
 import {
@@ -31,6 +32,7 @@ function WebhookUrlBox({
   hint: string
 }) {
   const { toast } = useApp()
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
 
   const handleCopy = async () => {
@@ -38,21 +40,21 @@ function WebhookUrlBox({
     try {
       await navigator.clipboard.writeText(webhookUrl)
       setCopied(true)
-      toast({ title: 'Webhook URL copied', body: hint })
+      toast({ title: t('couriers.webhookCopiedTitle'), body: hint })
       setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast({ title: 'Copy failed', body: 'Select and copy the URL manually.', tone: 'warning' })
+      toast({ title: t('couriers.webhookCopyFailedTitle'), body: t('couriers.webhookCopyFailedBody'), tone: 'warning' })
     }
   }
 
   return (
     <div className="rounded-control border border-line bg-bg/60 p-3 space-y-1.5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-micro font-semibold text-fg uppercase tracking-wider">Webhook URL</span>
+        <span className="text-micro font-semibold text-fg uppercase tracking-wider">{t('couriers.webhookUrlLabel')}</span>
         {webhookUrl && (
           <Button type="button" size="sm" variant="secondary" onClick={handleCopy}>
             {copied ? <Check className="size-3.5 text-success" /> : <Copy className="size-3.5" />}
-            {copied ? 'Copied' : 'Copy'}
+            {copied ? t('common.copied') : t('common.copy')}
           </Button>
         )}
       </div>
@@ -73,6 +75,7 @@ export function CourierIntegrationsModal({
   onCourierConnected,
 }: CourierIntegrationsModalProps) {
   const { toast } = useApp()
+  const { t } = useTranslation()
 
   // Steadfast state
   const [sfApiKey, setSfApiKey] = useState('')
@@ -110,7 +113,7 @@ export function CourierIntegrationsModal({
     e.preventDefault()
     setSfError(null)
     if (!sfApiKey.trim() || !sfSecretKey.trim()) {
-      setSfError('Both API Key and Secret Key are required.')
+      setSfError(t('couriers.sfMissingKeys'))
       return
     }
     setSfSaving(true)
@@ -129,11 +132,11 @@ export function CourierIntegrationsModal({
       setSfSecretKey('')
       trackCourierConnect('Steadfast')
       toast({
-        title: 'Steadfast Connected',
-        body: `Verified live! Current balance: ${fmtBDT(res.currentBalance)}`,
+        title: t('couriers.sfConnectedTitle'),
+        body: t('couriers.sfConnectedBody', { balance: fmtBDT(res.currentBalance) }),
       })
     } catch (err) {
-      setSfError(err instanceof Error ? err.message : 'Failed to verify Steadfast credentials')
+      setSfError(err instanceof Error ? err.message : t('couriers.sfError'))
     } finally {
       setSfSaving(false)
     }
@@ -155,9 +158,9 @@ export function CourierIntegrationsModal({
       setPathaoClientSecret('')
       setPathaoPassword('')
       trackCourierConnect('Pathao')
-      toast({ title: 'Pathao Connected', body: 'Pathao token verified & webhook URL ready.' })
+      toast({ title: t('couriers.pathaoConnectedTitle'), body: t('couriers.pathaoConnectedBody') })
     } catch (err) {
-      setPathaoError(err instanceof Error ? err.message : 'Failed to connect Pathao')
+      setPathaoError(err instanceof Error ? err.message : t('couriers.pathaoError'))
     } finally {
       setPathaoSaving(false)
     }
@@ -174,9 +177,9 @@ export function CourierIntegrationsModal({
       onCourierConnected('REDX', res)
       setRedxToken('')
       trackCourierConnect('RedX')
-      toast({ title: 'RedX Connected', body: 'RedX API access token verified & webhook URL ready.' })
+      toast({ title: t('couriers.redxConnectedTitle'), body: t('couriers.redxConnectedBody') })
     } catch (err) {
-      setRedxError(err instanceof Error ? err.message : 'Failed to verify RedX access token')
+      setRedxError(err instanceof Error ? err.message : t('couriers.redxError'))
     } finally {
       setRedxSaving(false)
     }
@@ -195,9 +198,9 @@ export function CourierIntegrationsModal({
       onCourierConnected('PAPERFLY', res)
       setPfPassword('')
       trackCourierConnect('Paperfly')
-      toast({ title: 'Paperfly Connected', body: 'Paperfly credentials saved & webhook URL ready.' })
+      toast({ title: t('couriers.pfConnectedTitle'), body: t('couriers.pfConnectedBody') })
     } catch (err) {
-      setPfError(err instanceof Error ? err.message : 'Failed to save Paperfly credentials')
+      setPfError(err instanceof Error ? err.message : t('couriers.pfError'))
     } finally {
       setPfSaving(false)
     }
@@ -207,12 +210,12 @@ export function CourierIntegrationsModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Courier Integrations & Webhooks"
-      description="Connect Steadfast, Pathao, RedX, and Paperfly to sync pending parcel statuses and update Delivered/Returned orders in real time."
+      title={t('couriers.modalTitle')}
+      description={t('couriers.modalDesc')}
       size="xl"
       footer={
         <Button type="button" variant="ghost" onClick={onClose}>
-          Close
+          {t('common.close')}
         </Button>
       }
     >
@@ -226,11 +229,11 @@ export function CourierIntegrationsModal({
                   <KeyRound className="size-4" />
                 </span>
                 <div>
-                  <h3 className="text-body font-semibold text-fg">Steadfast (Packzy)</h3>
+                  <h3 className="text-body font-semibold text-fg">{t('couriers.sfTitle')}</h3>
                   <p className="text-micro text-muted">
                     {steadfastStatus?.maskedApiKey
                       ? `Key: ${steadfastStatus.maskedApiKey}`
-                      : 'Balance check + order status sync'}
+                      : t('couriers.sfSubtitleDefault')}
                   </p>
                 </div>
               </div>
@@ -239,7 +242,7 @@ export function CourierIntegrationsModal({
                   <Badge color="#31C48D">{fmtBDT(sfBalance)}</Badge>
                 )}
                 <Badge color={steadfastStatus?.connected ? '#10B981' : '#94A3B8'}>
-                  {steadfastStatus?.connected ? 'Connected' : 'Not Connected'}
+                  {steadfastStatus?.connected ? t('common.connected') : t('common.notConnected')}
                 </Badge>
               </div>
             </div>
@@ -252,24 +255,24 @@ export function CourierIntegrationsModal({
               )}
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <TextField
-                  label="Api-Key"
+                  label={t('couriers.sfApiKeyLabel')}
                   required
                   placeholder="Packzy Api-Key"
                   value={sfApiKey}
                   onChange={(e) => setSfApiKey(e.target.value)}
                 />
                 <TextField
-                  label="Secret-Key"
+                  label={t('couriers.sfSecretKeyLabel')}
                   type="password"
                   required
-                  placeholder={steadfastStatus?.hasSecretKey ? 'Enter to update' : 'Packzy Secret-Key'}
+                  placeholder={steadfastStatus?.hasSecretKey ? t('couriers.sfSecretPlaceholderUpdate') : 'Packzy Secret-Key'}
                   value={sfSecretKey}
                   onChange={(e) => setSfSecretKey(e.target.value)}
                 />
               </div>
               <div className="flex justify-end">
                 <Button type="submit" size="sm" variant="primary" loading={sfSaving}>
-                  <CheckCircle2 className="size-3.5" /> Verify & Connect
+                  <CheckCircle2 className="size-3.5" /> {t('couriers.verifyConnectBtn')}
                 </Button>
               </div>
             </form>
@@ -277,8 +280,8 @@ export function CourierIntegrationsModal({
 
           <WebhookUrlBox
             webhookUrl={steadfastStatus?.webhookUrl}
-            placeholder="Connect Steadfast above to generate your unique Webhook URL."
-            hint="Steadfast Portal → Settings → Webhook: enable delivery_status updates."
+            placeholder={t('couriers.sfWebhookPlaceholder')}
+            hint={t('couriers.sfWebhookHint')}
           />
         </section>
 
@@ -291,16 +294,16 @@ export function CourierIntegrationsModal({
                   <Truck className="size-4" />
                 </span>
                 <div>
-                  <h3 className="text-body font-semibold text-fg">Pathao Courier</h3>
+                  <h3 className="text-body font-semibold text-fg">{t('couriers.pathaoTitle')}</h3>
                   <p className="text-micro text-muted">
                     {pathaoStatus?.maskedCredentials?.username
                       ? `Merchant: ${String(pathaoStatus.maskedCredentials.username)}`
-                      : 'Hermes OAuth token + instant webhooks'}
+                      : t('couriers.pathaoSubtitleDefault')}
                   </p>
                 </div>
               </div>
               <Badge color={pathaoStatus?.isConnected ? '#10B981' : '#94A3B8'}>
-                {pathaoStatus?.isConnected ? 'Connected' : 'Not Connected'}
+                {pathaoStatus?.isConnected ? t('common.connected') : t('common.notConnected')}
               </Badge>
             </div>
 
@@ -312,14 +315,14 @@ export function CourierIntegrationsModal({
               )}
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <TextField
-                  label="Client ID"
+                  label={t('couriers.pathaoClientId')}
                   required
                   placeholder="Pathao client_id"
                   value={pathaoClientId}
                   onChange={(e) => setPathaoClientId(e.target.value)}
                 />
                 <TextField
-                  label="Client Secret"
+                  label={t('couriers.pathaoClientSecret')}
                   type="password"
                   required
                   placeholder="Pathao client_secret"
@@ -327,14 +330,14 @@ export function CourierIntegrationsModal({
                   onChange={(e) => setPathaoClientSecret(e.target.value)}
                 />
                 <TextField
-                  label="Username / Email"
+                  label={t('couriers.pathaoUsername')}
                   required
                   placeholder="merchant@domain.com"
                   value={pathaoUsername}
                   onChange={(e) => setPathaoUsername(e.target.value)}
                 />
                 <TextField
-                  label="Password"
+                  label={t('couriers.pathaoPassword')}
                   type="password"
                   required
                   placeholder="Merchant password"
@@ -343,14 +346,14 @@ export function CourierIntegrationsModal({
                 />
               </div>
               <TextField
-                label="Webhook Secret (Optional)"
+                label={t('couriers.pathaoWebhookSecret')}
                 placeholder="Returned as X-Pathao-Merchant-Webhook-Integration-Secret"
                 value={pathaoWebhookSecret}
                 onChange={(e) => setPathaoWebhookSecret(e.target.value)}
               />
               <div className="flex justify-end">
                 <Button type="submit" size="sm" variant="primary" loading={pathaoSaving}>
-                  <CheckCircle2 className="size-3.5" /> Verify & Connect
+                  <CheckCircle2 className="size-3.5" /> {t('couriers.verifyConnectBtn')}
                 </Button>
               </div>
             </form>
@@ -358,8 +361,8 @@ export function CourierIntegrationsModal({
 
           <WebhookUrlBox
             webhookUrl={pathaoStatus?.webhookUrl}
-            placeholder="Connect Pathao above to generate your unique Webhook URL."
-            hint="Pathao Merchant Portal → Developer API → Webhook URL (responds HTTP 202)."
+            placeholder={t('couriers.pathaoWebhookPlaceholder')}
+            hint={t('couriers.pathaoWebhookHint')}
           />
         </section>
 
@@ -372,16 +375,16 @@ export function CourierIntegrationsModal({
                   <Truck className="size-4" />
                 </span>
                 <div>
-                  <h3 className="text-body font-semibold text-fg">RedX Logistics</h3>
+                  <h3 className="text-body font-semibold text-fg">{t('couriers.redxTitle')}</h3>
                   <p className="text-micro text-muted">
                     {redxStatus?.maskedCredentials?.accessToken
                       ? `Token: ${String(redxStatus.maskedCredentials.accessToken)}`
-                      : 'OpenAPI token verification + parcel tracking'}
+                      : t('couriers.redxSubtitleDefault')}
                   </p>
                 </div>
               </div>
               <Badge color={redxStatus?.isConnected ? '#10B981' : '#94A3B8'}>
-                {redxStatus?.isConnected ? 'Connected' : 'Not Connected'}
+                {redxStatus?.isConnected ? t('common.connected') : t('common.notConnected')}
               </Badge>
             </div>
 
@@ -392,7 +395,7 @@ export function CourierIntegrationsModal({
                 </div>
               )}
               <TextField
-                label="API Access Token"
+                label={t('couriers.redxTokenLabel')}
                 type="password"
                 required
                 placeholder="RedX JWT / API-ACCESS-TOKEN"
@@ -401,7 +404,7 @@ export function CourierIntegrationsModal({
               />
               <div className="flex justify-end">
                 <Button type="submit" size="sm" variant="primary" loading={redxSaving}>
-                  <CheckCircle2 className="size-3.5" /> Verify & Connect
+                  <CheckCircle2 className="size-3.5" /> {t('couriers.verifyConnectBtn')}
                 </Button>
               </div>
             </form>
@@ -409,8 +412,8 @@ export function CourierIntegrationsModal({
 
           <WebhookUrlBox
             webhookUrl={redxStatus?.webhookUrl}
-            placeholder="Connect RedX above to generate your unique Webhook URL."
-            hint="Add this URL in RedX Developer Settings for live parcel status callbacks."
+            placeholder={t('couriers.redxWebhookPlaceholder')}
+            hint={t('couriers.redxWebhookHint')}
           />
         </section>
 
@@ -423,16 +426,16 @@ export function CourierIntegrationsModal({
                   <Truck className="size-4" />
                 </span>
                 <div>
-                  <h3 className="text-body font-semibold text-fg">Paperfly</h3>
+                  <h3 className="text-body font-semibold text-fg">{t('couriers.pfTitle')}</h3>
                   <p className="text-micro text-muted">
                     {paperflyStatus?.maskedCredentials?.username
                       ? `User: ${String(paperflyStatus.maskedCredentials.username)} (${String(paperflyStatus.maskedCredentials.apiKey ?? '')})`
-                      : 'Merchant username, password & paperflykey'}
+                      : t('couriers.pfSubtitleDefault')}
                   </p>
                 </div>
               </div>
               <Badge color={paperflyStatus?.isConnected ? '#10B981' : '#94A3B8'}>
-                {paperflyStatus?.isConnected ? 'Connected' : 'Not Connected'}
+                {paperflyStatus?.isConnected ? t('common.connected') : t('common.notConnected')}
               </Badge>
             </div>
 
@@ -444,14 +447,14 @@ export function CourierIntegrationsModal({
               )}
               <div className="grid gap-2.5 sm:grid-cols-2">
                 <TextField
-                  label="Username"
+                  label={t('couriers.pfUsername')}
                   required
                   placeholder="Paperfly username"
                   value={pfUsername}
                   onChange={(e) => setPfUsername(e.target.value)}
                 />
                 <TextField
-                  label="Password"
+                  label={t('couriers.pfPassword')}
                   type="password"
                   required
                   placeholder="Paperfly password"
@@ -460,7 +463,7 @@ export function CourierIntegrationsModal({
                 />
               </div>
               <TextField
-                label="API Key (paperflykey)"
+                label={t('couriers.pfApiKey')}
                 type="password"
                 required
                 placeholder="Paperfly API Key"
@@ -469,7 +472,7 @@ export function CourierIntegrationsModal({
               />
               <div className="flex justify-end">
                 <Button type="submit" size="sm" variant="primary" loading={pfSaving}>
-                  <CheckCircle2 className="size-3.5" /> Verify & Connect
+                  <CheckCircle2 className="size-3.5" /> {t('couriers.verifyConnectBtn')}
                 </Button>
               </div>
             </form>
@@ -477,8 +480,8 @@ export function CourierIntegrationsModal({
 
           <WebhookUrlBox
             webhookUrl={paperflyStatus?.webhookUrl}
-            placeholder="Connect Paperfly above to generate your unique Webhook URL."
-            hint="Share this webhook callback URL with Paperfly support / merchant settings."
+            placeholder={t('couriers.pfWebhookPlaceholder')}
+            hint={t('couriers.pfWebhookHint')}
           />
         </section>
       </div>
